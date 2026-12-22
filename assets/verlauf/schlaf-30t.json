@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "app": "schlaf",
+  "zeitraum": "30t",
+  "zeitzone": "Europe/Berlin",
+  "von": "2026-11-07",
+  "bis": "2026-12-06",
+  "buendel": "tag",
+  "achse": [
+    {"von": "2026-11-07", "bis": "2026-11-07", "label": "7.11.", "lang": "Samstag, 07.11.2026", "teilweise": false},
+    {"von": "2026-11-08", "bis": "2026-11-08", "label": "8.11.", "lang": "Sonntag, 08.11.2026", "teilweise": false},
+    {"von": "2026-11-09", "bis": "2026-11-09", "label": "9.11.", "lang": "Montag, 09.11.2026", "teilweise": false},
+    {"von": "2026-11-10", "bis": "2026-11-10", "label": "10.11.", "lang": "Dienstag, 10.11.2026", "teilweise": false},
+    {"von": "2026-11-11", "bis": "2026-11-11", "label": "11.11.", "lang": "Mittwoch, 11.11.2026", "teilweise": false},
+    {"von": "2026-11-12", "bis": "2026-11-12", "label": "12.11.", "lang": "Donnerstag, 12.11.2026", "teilweise": false},
+    {"von": "2026-11-13", "bis": "2026-11-13", "label": "13.11.", "lang": "Freitag, 13.11.2026", "teilweise": false},
+    {"von": "2026-11-14", "bis": "2026-11-14", "label": "14.11.", "lang": "Samstag, 14.11.2026", "teilweise": false},
+    {"von": "2026-11-15", "bis": "2026-11-15", "label": "15.11.", "lang": "Sonntag, 15.11.2026", "teilweise": false},
+    {"von": "2026-11-16", "bis": "2026-11-16", "label": "16.11.", "lang": "Montag, 16.11.2026", "teilweise": false},
+    {"von": "2026-11-17", "bis": "2026-11-17", "label": "17.11.", "lang": "Dienstag, 17.11.2026", "teilweise": false},
+    {"von": "2026-11-18", "bis": "2026-11-18", "label": "18.11.", "lang": "Mittwoch, 18.11.2026", "teilweise": false},
+    {"von": "2026-11-19", "bis": "2026-11-19", "label": "19.11.", "lang": "Donnerstag, 19.11.2026", "teilweise": false},
+    {"von": "2026-11-20", "bis": "2026-11-20", "label": "20.11.", "lang": "Freitag, 20.11.2026", "teilweise": false},
+    {"von": "2026-11-21", "bis": "2026-11-21", "label": "21.11.", "lang": "Samstag, 21.11.2026", "teilweise": false},
+    {"von": "2026-11-22", "bis": "2026-11-22", "label": "22.11.", "lang": "Sonntag, 22.11.2026", "teilweise": false},
+    {"von": "2026-11-23", "bis": "2026-11-23", "label": "23.11.", "lang": "Montag, 23.11.2026", "teilweise": false},
+    {"von": "2026-11-24", "bis": "2026-11-24", "label": "24.11.", "lang": "Dienstag, 24.11.2026", "teilweise": false},
+    {"von": "2026-11-25", "bis": "2026-11-25", "label": "25.11.", "lang": "Mittwoch, 25.11.2026", "teilweise": false},
+    {"von": "2026-11-26", "bis": "2026-11-26", "label": "26.11.", "lang": "Donnerstag, 26.11.2026", "teilweise": false},
+    {"von": "2026-11-27", "bis": "2026-11-27", "label": "27.11.", "lang": "Freitag, 27.11.2026", "teilweise": false},
+    {"von": "2026-11-28", "bis": "2026-11-28", "label": "28.11.", "lang": "Samstag, 28.11.2026", "teilweise": false},
+    {"von": "2026-11-29", "bis": "2026-11-29", "label": "29.11.", "lang": "Sonntag, 29.11.2026", "teilweise": false},
+    {"von": "2026-11-30", "bis": "2026-11-30", "label": "30.11.", "lang": "Montag, 30.11.2026", "teilweise": false},
+    {"von": "2026-12-01", "bis": "2026-12-01", "label": "1.12.", "lang": "Dienstag, 01.12.2026", "teilweise": false},
+    {"von": "2026-12-02", "bis": "2026-12-02", "label": "2.12.", "lang": "Mittwoch, 02.12.2026", "teilweise": false},
+    {"von": "2026-12-03", "bis": "2026-12-03", "label": "3.12.", "lang": "Donnerstag, 03.12.2026", "teilweise": false},
+    {"von": "2026-12-04", "bis": "2026-12-04", "label": "4.12.", "lang": "Freitag, 04.12.2026", "teilweise": false},
+    {"von": "2026-12-05", "bis": "2026-12-05", "label": "5.12.", "lang": "Samstag, 05.12.2026", "teilweise": false},
+    {"von": "2026-12-06", "bis": "2026-12-06", "label": "6.12.", "lang": "Sonntag, 06.12.2026", "teilweise": true}
+  ],
+  "zusammenfassung": [
+    {"name": "Ø Schlaf pro Tag", "wert": 14.0, "einheit": "Std."},
+    {"name": "Längster Schlaf", "wert": 11.7, "einheit": "Std."},
+    {"name": "Ø Unterbrechungen pro Nacht", "wert": 2.0, "einheit": ""}
+  ],
+  "diagramme": [
+    {
+      "id": "schlaf", "art": "balken", "titel": "Schlaf pro Tag", "einheit": "Std.", "gestapelt": true,
+      "reihen": [
+        {"id": "nacht", "name": "Nacht", "farbe": "data-3", "werte": [10.9, 10.1, 10.8, 10.5, 9.7, 10.9, 10.0, 9.8, 10.7, 10.5, 9.5, 9.8, 10.4, 10.1, 11.2, 11.2, 11.3, 11.5, 11.0, 10.6, 11.5, 9.8, 10.6, 10.9, 11.0, 11.1, 11.6, 10.6, 9.7, 6.5]},
+        {"id": "tag", "name": "Tag", "farbe": "data-2", "werte": [3.8, 3.5, 4.2, 3.4, 2.9, 3.5, 3.1, 4.1, 3.6, 4.0, 3.8, 3.8, 4.2, 3.4, 3.7, 3.9, 3.2, 3.6, 3.9, 3.2, 3.7, 2.8, 3.6, 3.5, 4.3, 4.1, 4.4, 3.6, 3.5, 0.0]}
+      ],
+      "linie": null
+    },
+    {
+      "id": "unterbrechungen", "art": "balken", "titel": "Unterbrechungen pro Nacht", "einheit": "", "gestapelt": true,
+      "reihen": [
+        {"id": "stillen", "name": "Stillen", "farbe": "data-1", "werte": [1.0, 2.0, 2.0, 1.0, 2.0, 1.0, 1.0, 2.0, 3.0, 1.0, 0.0, 2.0, 2.0, 1.0, 2.0, 2.0, 2.0, 1.0, 1.0, 2.0, 2.0, 2.0, 1.0, 2.0, 1.0, 1.0, 0.0, 2.0, 1.0, 0.0]},
+        {"id": "windel", "name": "Windel", "farbe": "data-2", "werte": [0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0, 0.0, 1.0, 1.0, 0.0, 1.0, 0.0, 0.0, 1.0, 1.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0]},
+        {"id": "sonstiges", "name": "Sonstiges", "farbe": "data-5", "werte": [0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      ],
+      "linie": null
+    },
+    {
+      "id": "laengster", "art": "kurve", "titel": "Längster Schlaf am Stück", "einheit": "Std.",
+      "reihen": [
+        {"id": "laengster", "name": "Längster Schlaf", "farbe": "data-3", "werte": [11.0, 10.0, 11.2, 10.1, 10.6, 10.3, 9.7, 9.8, 11.0, 7.2, 10.1, 9.6, 10.6, 10.5, 11.3, 11.1, 11.7, 11.1, 11.3, 10.7, 10.6, 10.0, 11.0, 11.1, 10.5, 11.5, 10.8, 6.1, 11.1, null]}
+      ],
+      "linie": null
+    },
+    {
+      "id": "gruende", "art": "kreis", "titel": "Gründe der Unterbrechungen", "einheit": "",
+      "segmente": [
+        {"id": "stillen", "name": "Stillen", "farbe": "data-1", "wert": 43},
+        {"id": "windel", "name": "Windel", "farbe": "data-2", "wert": 12},
+        {"id": "sonstiges", "name": "Sonstiges", "farbe": "data-5", "wert": 7}
+      ]
+    }
+  ]
+}

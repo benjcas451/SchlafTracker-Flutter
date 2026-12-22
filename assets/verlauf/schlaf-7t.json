@@ -1,0 +1,57 @@
+{
+  "version": 1,
+  "app": "schlaf",
+  "zeitraum": "7t",
+  "zeitzone": "Europe/Berlin",
+  "von": "2026-11-30",
+  "bis": "2026-12-06",
+  "buendel": "tag",
+  "achse": [
+    {"von": "2026-11-30", "bis": "2026-11-30", "label": "Mo", "lang": "Montag, 30.11.2026", "teilweise": false},
+    {"von": "2026-12-01", "bis": "2026-12-01", "label": "Di", "lang": "Dienstag, 01.12.2026", "teilweise": false},
+    {"von": "2026-12-02", "bis": "2026-12-02", "label": "Mi", "lang": "Mittwoch, 02.12.2026", "teilweise": false},
+    {"von": "2026-12-03", "bis": "2026-12-03", "label": "Do", "lang": "Donnerstag, 03.12.2026", "teilweise": false},
+    {"von": "2026-12-04", "bis": "2026-12-04", "label": "Fr", "lang": "Freitag, 04.12.2026", "teilweise": false},
+    {"von": "2026-12-05", "bis": "2026-12-05", "label": "Sa", "lang": "Samstag, 05.12.2026", "teilweise": false},
+    {"von": "2026-12-06", "bis": "2026-12-06", "label": "So", "lang": "Sonntag, 06.12.2026", "teilweise": true}
+  ],
+  "zusammenfassung": [
+    {"name": "Ø Schlaf pro Tag", "wert": 13.5, "einheit": "Std."},
+    {"name": "Längster Schlaf", "wert": 11.5, "einheit": "Std."},
+    {"name": "Ø Unterbrechungen pro Nacht", "wert": 1.5, "einheit": ""}
+  ],
+  "diagramme": [
+    {
+      "id": "schlaf", "art": "balken", "titel": "Schlaf pro Tag", "einheit": "Std.", "gestapelt": true,
+      "reihen": [
+        {"id": "nacht", "name": "Nacht", "farbe": "data-3", "werte": [10.9, 11.0, 11.1, 11.6, 10.6, 9.7, 6.5]},
+        {"id": "tag", "name": "Tag", "farbe": "data-2", "werte": [3.5, 4.3, 4.1, 4.4, 3.6, 3.5, 0.0]}
+      ],
+      "linie": null
+    },
+    {
+      "id": "unterbrechungen", "art": "balken", "titel": "Unterbrechungen pro Nacht", "einheit": "", "gestapelt": true,
+      "reihen": [
+        {"id": "stillen", "name": "Stillen", "farbe": "data-1", "werte": [2.0, 1.0, 1.0, 0.0, 2.0, 1.0, 0.0]},
+        {"id": "windel", "name": "Windel", "farbe": "data-2", "werte": [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 0.0]},
+        {"id": "sonstiges", "name": "Sonstiges", "farbe": "data-5", "werte": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0]}
+      ],
+      "linie": null
+    },
+    {
+      "id": "laengster", "art": "kurve", "titel": "Längster Schlaf am Stück", "einheit": "Std.",
+      "reihen": [
+        {"id": "laengster", "name": "Längster Schlaf", "farbe": "data-3", "werte": [11.1, 10.5, 11.5, 10.8, 6.1, 11.1, null]}
+      ],
+      "linie": null
+    },
+    {
+      "id": "gruende", "art": "kreis", "titel": "Gründe der Unterbrechungen", "einheit": "",
+      "segmente": [
+        {"id": "stillen", "name": "Stillen", "farbe": "data-1", "wert": 7},
+        {"id": "windel", "name": "Windel", "farbe": "data-2", "wert": 2},
+        {"id": "sonstiges", "name": "Sonstiges", "farbe": "data-5", "wert": 3}
+      ]
+    }
+  ]
+}
