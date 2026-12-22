@@ -91,13 +91,6 @@ class VerlaufSpeicher implements VerlaufAblage {
       ),
     );
   }
-
-  /// Entfernt alle gespeicherten Stände.
-  Future<void> leeren() async {
-    for (final String name in _prefs.getKeys().toList()) {
-      if (name.startsWith(_praefix)) await _prefs.remove(name);
-    }
-  }
 }
 
 /// Der ganze Ablauf für eine Antwort vom Server, wie in den Schwester-Apps:
@@ -134,6 +127,10 @@ Future<VerlaufZustand> ladeVerlaufVomServer({
     return const VerlaufFehler(
       'Keine Verbindung. Für diesen Zeitraum ist noch kein Stand gespeichert.',
     );
+  } on Exception {
+    // Die Dienste melden sich mit SchlafFehler; alles andere ist unerwartet
+    // und soll die Ansicht trotzdem nicht ohne Antwort lassen.
+    return const VerlaufFehler('Der Verlauf konnte nicht geladen werden.');
   }
   final Verlauf verlauf;
   try {

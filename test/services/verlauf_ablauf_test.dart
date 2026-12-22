@@ -144,6 +144,19 @@ void main() {
       expect(z.anmeldungNoetig, isFalse);
     });
 
+    test('ein unerwarteter Fehler wird gemeldet, nicht geworfen', () async {
+      await ablage.speichern('30t', beispiel, jetzt);
+
+      final VerlaufZustand z = await lade(
+        () async => throw const FileSystemException('kaputt'),
+      );
+
+      expect(
+        (z as VerlaufFehler).text,
+        'Der Verlauf konnte nicht geladen werden.',
+      );
+    });
+
     test('fehlende Adresse führt in die Einstellungen', () async {
       final VerlaufZustand z = await lade(
         () async => throw const SchlafFehler.einstellung('Die Adresse fehlt.'),
@@ -230,15 +243,6 @@ void main() {
 
       expect(speicher.laden('30t')!.json, 'neu');
       expect(speicher.laden('30t')!.zeit, jetzt.add(const Duration(hours: 1)));
-    });
-
-    test('leeren entfernt nur die Stände des Verlaufs', () async {
-      await speicher.speichern('30t', 'x', jetzt);
-
-      await speicher.leeren();
-
-      expect(speicher.laden('30t'), isNull);
-      expect(prefs.getString('schlaf.einstellungen.betriebsart'), 'server');
     });
   });
 }
