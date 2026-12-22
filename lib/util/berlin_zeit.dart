@@ -182,3 +182,14 @@ const List<String> _wochentage = <String>[
 /// Wochentag in Berliner Zeit, kurz: `Mo` bis `So`.
 String berlinWochentagKurz(DateTime zeitpunkt) =>
     _wochentage[nachBerlin(zeitpunkt).weekday - 1];
+
+/// Tag kurz wie auf der Webseite: `Mo., 21.12.`.
+String berlinTagKurz(DateTime zeitpunkt) =>
+    '${berlinWochentagKurz(zeitpunkt)}., ${berlinTagMonat(zeitpunkt)}';
+
+/// Uhrzeit für „Schläft seit …“ und „Wach seit …“: heute nur `20:14`, an
+/// anderen Tagen `Mo., 21.12., 20:14`.
+String zeitMitTag(DateTime zeitpunkt, DateTime jetzt) =>
+    berlinTag(zeitpunkt) == berlinTag(jetzt)
+    ? berlinUhrzeit(zeitpunkt)
+    : '${berlinTagKurz(zeitpunkt)}, ${berlinUhrzeit(zeitpunkt)}';

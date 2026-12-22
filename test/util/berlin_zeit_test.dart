@@ -42,6 +42,25 @@ void main() {
     });
   });
 
+  group('Anzeige wie auf der Webseite', () {
+    test('Tag kurz: Wochentag und Datum', () {
+      expect(berlinTagKurz(DateTime.utc(2026, 12, 21, 19, 14)), 'Mo., 21.12.');
+      // 23:30 UTC ist in Berlin schon der nächste Tag.
+      expect(berlinTagKurz(DateTime.utc(2026, 12, 1, 23, 30)), 'Mi., 02.12.');
+    });
+
+    test('Uhrzeit, an anderen Tagen mit Tag davor', () {
+      final DateTime jetzt = DateTime.utc(2026, 12, 22, 9);
+      expect(zeitMitTag(DateTime.utc(2026, 12, 22, 5, 40), jetzt), '06:40');
+      expect(
+        zeitMitTag(DateTime.utc(2026, 12, 21, 19, 14), jetzt),
+        'Mo., 21.12., 20:14',
+      );
+      // Heute nach Berliner Zeit, obwohl in UTC noch gestern.
+      expect(zeitMitTag(DateTime.utc(2026, 12, 21, 23, 30), jetzt), '00:30');
+    });
+  });
+
   group('Mitternacht', () {
     test('Tagesgrenze liegt bei Berliner Mitternacht, nicht bei UTC', () {
       // 23:30 UTC ist in Berlin schon 00:30 am nächsten Tag.
