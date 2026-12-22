@@ -125,6 +125,9 @@ class MhTextFeld extends StatelessWidget {
           keyboardType: tastatur,
           textInputAction: eingabeAktion,
           onSubmitted: onAbschluss,
+          // Tipp neben das Feld schließt die Tastatur; die Einstellungen
+          // übernehmen die Eingabe, sobald das Feld verlassen ist.
+          onTapOutside: (_) => FocusManager.instance.primaryFocus?.unfocus(),
           onChanged: onAenderung,
           maxLength: maxLaenge,
           maxLengthEnforcement: MaxLengthEnforcement.enforced,

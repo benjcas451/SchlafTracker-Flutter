@@ -26,9 +26,12 @@ class Uhr {
 /// dieselben Regeln durch wie der Server und meldet dieselben Fehler. Davor
 /// lässt sich die Verbindung kappen und jeder Aufruf wird mitgeschrieben.
 class FakeDienst implements SchlafService {
-  FakeDienst(DateTime Function() jetzt)
+  /// [fabrik]: Widget-Tests laufen mit angehaltener Zeit und nehmen
+  /// `databaseFactoryFfiNoIsolate`; dort käme die Antwort eines zweiten
+  /// Isolates nie an.
+  FakeDienst(DateTime Function() jetzt, {DatabaseFactory? fabrik})
     : server = LokalService(
-        fabrik: databaseFactoryFfi,
+        fabrik: fabrik ?? databaseFactoryFfi,
         pfad: inMemoryDatabasePath,
         jetzt: jetzt,
         beispielVerlauf: (String zeitraum) =>
