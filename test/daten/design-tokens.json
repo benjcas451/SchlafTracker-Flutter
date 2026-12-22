@@ -1,0 +1,271 @@
+{
+  "$schema-note": "Minze & Honig Design Tokens v2.0 – plattformneutral für native Apps. Erzeugt aus tokens/design-tokens.css (tools/build_tokens_json.py), nicht von Hand ändern.",
+  "color": {
+    "green": {
+      "50": "#F2FAF5",
+      "100": "#E1F3E8",
+      "200": "#C8E8D4",
+      "300": "#A8D5BA",
+      "400": "#82BD9B",
+      "500": "#5FA07C",
+      "600": "#47825F",
+      "700": "#38664C",
+      "800": "#2C4F3B",
+      "900": "#22392C"
+    },
+    "yellow": {
+      "50": "#FDFAEC",
+      "100": "#FBF3D3",
+      "200": "#F9EDBB",
+      "300": "#F7E8A4",
+      "400": "#EDD374",
+      "500": "#D9B84A",
+      "600": "#B29130",
+      "700": "#8A6F26",
+      "800": "#66521E",
+      "900": "#473A17"
+    },
+    "purple": {
+      "50": "#F9F5FB",
+      "100": "#F1E9F6",
+      "200": "#E2D2EB",
+      "300": "#CDB4DB",
+      "400": "#B592CA",
+      "500": "#9A6FB0",
+      "600": "#7D5591",
+      "700": "#634472",
+      "800": "#4C3457",
+      "900": "#37263F"
+    },
+    "gray": {
+      "50": "#F6F8F6",
+      "100": "#EDF0EE",
+      "150": "#E7EBE8",
+      "200": "#DFE4E1",
+      "300": "#C6CDC9",
+      "400": "#A2ABA6",
+      "500": "#7C857F",
+      "600": "#5D655F",
+      "700": "#454C47",
+      "800": "#2E332F",
+      "850": "#292D2B",
+      "900": "#1F2221"
+    },
+    "red": {
+      "100": "#FAE3E1",
+      "300": "#F0B6B1",
+      "600": "#B3453E",
+      "700": "#96362F",
+      "900": "#4A211E"
+    }
+  },
+  "semantic": {
+    "light": {
+      "bg": "#FFFFFF",
+      "surface": "#FFFFFF",
+      "surfaceSubtle": "#F6F8F6",
+      "surfaceRaised": "#FFFFFF",
+      "segmentOn": "#FFFFFF",
+      "fieldBg": "#FFFFFF",
+      "border": "#E7EBE8",
+      "borderStrong": "#DFE4E1",
+      "text": "#2E332F",
+      "textStrong": "#1F2221",
+      "textSecondary": "#5D655F",
+      "textTertiary": "#7C857F",
+      "textDisabled": "#A2ABA6",
+      "link": "#38664C",
+      "primary": "#38664C",
+      "onPrimary": "#FFFFFF",
+      "primaryHover": "#2C4F3B",
+      "secondary": "transparent",
+      "onSecondary": "#1F2221",
+      "secondaryBorder": "#DFE4E1",
+      "secondaryHover": "#F6F8F6",
+      "danger": "#B3453E",
+      "onDanger": "#FFFFFF",
+      "focusRing": "#5FA07C",
+      "selectedBg": "#E1F3E8",
+      "onSelected": "#2C4F3B",
+      "tint": "#F2FAF5",
+      "onTint": "#38664C",
+      "highlight": "#FBF3D3",
+      "onHighlight": "#473A17",
+      "accent": "#CDB4DB",
+      "onAccent": "#37263F",
+      "textGreen": "#38664C",
+      "textYellow": "#8A6F26",
+      "textPurple": "#7D5591",
+      "data1": "#82BD9B",
+      "data2": "#EDD374",
+      "data3": "#B592CA",
+      "data4": "#47825F",
+      "data5": "#A2ABA6",
+      "data6": "#7D5591",
+      "dataTrack": "#EDF0EE",
+      "successFg": "#38664C",
+      "successBg": "#E1F3E8",
+      "warningFg": "#8A6F26",
+      "warningBg": "#FBF3D3",
+      "errorFg": "#B3453E",
+      "errorBg": "#FAE3E1",
+      "infoFg": "#7D5591",
+      "infoBg": "#F1E9F6"
+    },
+    "dark": {
+      "bg": "#1F2221",
+      "surface": "#262A28",
+      "surfaceSubtle": "#2B302D",
+      "surfaceRaised": "#2E3330",
+      "segmentOn": "#343A36",
+      "fieldBg": "#1F2221",
+      "border": "#343A36",
+      "borderStrong": "#454C47",
+      "text": "#E6EAE7",
+      "textStrong": "#FFFFFF",
+      "textSecondary": "#A9B0AB",
+      "textTertiary": "#8A938D",
+      "textDisabled": "#6B736E",
+      "link": "#A8D5BA",
+      "primary": "#82BD9B",
+      "onPrimary": "#1F2221",
+      "primaryHover": "#A8D5BA",
+      "secondary": "transparent",
+      "onSecondary": "#FFFFFF",
+      "secondaryBorder": "#454C47",
+      "secondaryHover": "#2B302D",
+      "danger": "#F0B6B1",
+      "onDanger": "#1F2221",
+      "focusRing": "#A8D5BA",
+      "selectedBg": "#2C4F3B",
+      "onSelected": "#C8E8D4",
+      "tint": "#263B2F",
+      "onTint": "#A8D5BA",
+      "highlight": "#3B3524",
+      "onHighlight": "#F9EDBB",
+      "accent": "#CDB4DB",
+      "onAccent": "#37263F",
+      "textGreen": "#A8D5BA",
+      "textYellow": "#F7E8A4",
+      "textPurple": "#CDB4DB",
+      "data1": "#A8D5BA",
+      "data2": "#F7E8A4",
+      "data3": "#CDB4DB",
+      "data4": "#5FA07C",
+      "data5": "#7C857F",
+      "data6": "#9A6FB0",
+      "dataTrack": "#343A36",
+      "successFg": "#A8D5BA",
+      "successBg": "#263B2F",
+      "warningFg": "#F7E8A4",
+      "warningBg": "#3B3524",
+      "errorFg": "#F0B6B1",
+      "errorBg": "#3F2523",
+      "infoFg": "#CDB4DB",
+      "infoBg": "#352B3C"
+    }
+  },
+  "typography": {
+    "fontFamily": "Figtree",
+    "fontFamilyFallback": "ui-sans-serif, system-ui, -apple-system, \"Segoe UI\", Roboto, sans-serif",
+    "fontFamilyMono": "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+    "weights": {
+      "regular": 400,
+      "medium": 500,
+      "semibold": 600
+    },
+    "display": {
+      "size": 30.0,
+      "weight": 600,
+      "lineHeight": 1.15,
+      "letterSpacingEm": -0.025
+    },
+    "h1": {
+      "size": 26.0,
+      "weight": 600,
+      "lineHeight": 1.2,
+      "letterSpacingEm": -0.015
+    },
+    "h2": {
+      "size": 19.0,
+      "weight": 600,
+      "lineHeight": 1.3,
+      "letterSpacingEm": -0.015
+    },
+    "h3": {
+      "size": 16.0,
+      "weight": 600,
+      "lineHeight": 1.4
+    },
+    "body": {
+      "size": 16.0,
+      "weight": 400,
+      "lineHeight": 1.55
+    },
+    "label": {
+      "size": 14.0,
+      "weight": 500,
+      "lineHeight": 1.4
+    },
+    "small": {
+      "size": 14.0,
+      "weight": 400,
+      "lineHeight": 1.5
+    },
+    "caption": {
+      "size": 12.0,
+      "weight": 500,
+      "lineHeight": 1.4,
+      "letterSpacingEm": 0.08,
+      "uppercase": true
+    },
+    "number": {
+      "size": 28.0,
+      "weight": 400,
+      "lineHeight": 1.1,
+      "letterSpacingEm": -0.02
+    }
+  },
+  "spacing": {
+    "1": 4,
+    "2": 8,
+    "3": 12,
+    "4": 16,
+    "5": 20,
+    "6": 24,
+    "8": 32,
+    "12": 48,
+    "16": 64
+  },
+  "radius": {
+    "sm": 6,
+    "md": 10,
+    "lg": 14,
+    "xl": 20,
+    "full": 999
+  },
+  "shadow": {
+    "light": {
+      "sm": "0 1px 2px rgba(31, 34, 33, 0.06)",
+      "md": "0 1px 3px rgba(31, 34, 33, 0.06), 0 6px 20px rgba(31, 34, 33, 0.08)",
+      "lg": "0 16px 40px rgba(31, 34, 33, 0.14)"
+    },
+    "dark": {
+      "sm": "none",
+      "md": "0 8px 24px rgba(0, 0, 0, 0.35)",
+      "lg": "0 16px 40px rgba(0, 0, 0, 0.5)"
+    }
+  },
+  "size": {
+    "touchTarget": 44,
+    "buttonHeight": 44,
+    "buttonHeightSmall": 36,
+    "inputHeight": 44,
+    "iconSmall": 16,
+    "icon": 20,
+    "iconLarge": 24,
+    "iconStroke": 1.5,
+    "contentWidthApp": 640,
+    "contentWidthWide": 960
+  }
+}

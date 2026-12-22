@@ -1,0 +1,85 @@
+name: CI
+
+# Prüft jeden Pull Request und jeden Push auf einen claude/-Branch:
+# Format, Analyse und Tests, dazu je ein Build für Android und iOS ohne
+# Signatur. Kein Upload in einen Store, kein Release.
+on:
+  push:
+    branches: ["claude/**"]
+  pull_request:
+
+# Ein neuer Push ersetzt den laufenden Lauf desselben Branches.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # Dieselbe Flutter-Version wie in der Entwicklung (siehe README, „Bauen“).
+  FLUTTER_VERSION: "3.50.4"
+
+jobs:
+  android:
+    name: Format, Analyse, Tests und Android-Build
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Flutter holen
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Pakete laden
+        run: |
+          flutter --version
+          flutter pub get
+
+      - name: Format prüfen
+        run: dart format --output=none --set-exit-if-changed .
+
+      - name: Analyse
+        run: flutter analyze
+
+      # openssl ist auf dem Runner vorhanden; der mTLS-Test erzeugt damit seine
+      # Zertifikate selbst und legt nichts davon im Repo ab.
+      - name: Tests
+        run: flutter test
+
+      - name: Android-Build (Debug, unsigniert)
+        run: flutter build apk --debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schlaf-debug-apk
+          path: build/app/outputs/flutter-apk/app-debug.apk
+          retention-days: 14
+
+  ios:
+    name: iOS-Build (unsigniert)
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Flutter holen
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Pakete laden
+        run: |
+          xcodebuild -version
+          flutter --version
+          flutter pub get
+
+      - name: iOS-Build (Release, ohne Signatur)
+        run: flutter build ios --release --no-codesign
