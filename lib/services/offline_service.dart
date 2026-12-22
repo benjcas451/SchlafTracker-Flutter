@@ -59,6 +59,9 @@ class OfflineService extends ChangeNotifier implements SchlafService {
 
   DateTime get _uhr => _jetzt().toUtc();
 
+  /// Die Schnittstelle hinter der Warteschlange.
+  SchlafService get server => _server;
+
   /// Der letzte Versuch scheiterte an der Verbindung.
   bool get offline => _offline;
 
