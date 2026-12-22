@@ -14,11 +14,16 @@ class MhSegmente extends StatelessWidget {
     required this.optionen,
     required this.gewaehlt,
     required this.onWahl,
+    this.beschreibungen,
   });
 
   final List<String> optionen;
   final int gewaehlt;
   final ValueChanged<int> onWahl;
+
+  /// Ausgeschriebene Namen für Vorleseprogramme, wenn die sichtbaren
+  /// abgekürzt sind („7 T“ für „7 Tage“). Gleich lang wie [optionen].
+  final List<String>? beschreibungen;
 
   @override
   Widget build(BuildContext context) {
@@ -46,10 +51,17 @@ class MhSegmente extends StatelessWidget {
 
   Widget _segment(MhFarben f, int i) {
     final bool aktiv = i == gewaehlt;
+    final List<String>? lang = beschreibungen;
+    final String? beschreibung = lang != null && i < lang.length
+        ? lang[i]
+        : null;
     return Semantics(
       button: true,
       selected: aktiv,
       inMutuallyExclusiveGroup: true,
+      label: beschreibung,
+      excludeSemantics: beschreibung != null,
+      onTap: beschreibung == null ? null : () => onWahl(i),
       child: InkWell(
         onTap: () => onWahl(i),
         borderRadius: BorderRadius.circular(7),

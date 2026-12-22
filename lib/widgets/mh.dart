@@ -3,6 +3,8 @@ library;
 
 export '../theme/mh_theme.dart';
 export 'mh_bausteine.dart';
+export 'mh_diagramm.dart';
+export 'mh_diagramm_maler.dart';
 export 'mh_dialoge.dart';
 export 'mh_felder.dart';
 export 'mh_knoepfe.dart';
