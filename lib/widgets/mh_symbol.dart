@@ -29,6 +29,7 @@ abstract final class MhSymbole {
   static const String refresh = 'refresh';
   static const String sleep = 'sleep';
   static const String sliders = 'sliders';
+  static const String sun = 'sun';
   static const String trash = 'trash';
   static const String undo = 'undo';
   static const String upload = 'upload';
@@ -56,6 +57,7 @@ abstract final class MhSymbole {
     refresh,
     sleep,
     sliders,
+    sun,
     trash,
     undo,
     upload,

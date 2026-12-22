@@ -294,19 +294,48 @@ class _ZustandBlock extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          Text(
-            label,
-            key: const Key('zustand'),
-            style: MhTypo.label.copyWith(color: f.textSecondary),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: <Widget>[
+              // Kleines Signal für den Zustand: Schlaf-Symbol auf Minze,
+              // wach die Sonne auf Honig. Der Text daneben sagt dasselbe.
+              Container(
+                key: const Key('zustandssymbol'),
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: laufend == null ? f.highlight : f.tint,
+                  borderRadius: BorderRadius.circular(Mh.radiusMd),
+                ),
+                child: MhSymbol(
+                  laufend == null ? MhSymbole.sun : MhSymbole.sleep,
+                  farbe: laufend == null ? f.onHighlight : f.onTint,
+                ),
+              ),
+              const SizedBox(width: Mh.abstand3),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: <Widget>[
+                    Text(
+                      label,
+                      key: const Key('zustand'),
+                      style: MhTypo.label.copyWith(color: f.textSecondary),
+                    ),
+                    if (dauer != null) ...<Widget>[
+                      const SizedBox(height: Mh.abstand1),
+                      Text(
+                        dauer,
+                        key: const Key('dauer'),
+                        style: MhTypo.number.copyWith(color: f.textStrong),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
           ),
-          if (dauer != null) ...<Widget>[
-            const SizedBox(height: Mh.abstand1),
-            Text(
-              dauer,
-              key: const Key('dauer'),
-              style: MhTypo.number.copyWith(color: f.textStrong),
-            ),
-          ],
           const SizedBox(height: Mh.abstand4),
           if (ueberfaellig)
             MhHinweis(

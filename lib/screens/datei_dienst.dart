@@ -1,6 +1,5 @@
-import 'dart:typed_data';
-
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart';
 
 import '../services/fehler.dart';
 
@@ -45,16 +44,30 @@ class GeraeteDateien implements DateiDienst {
   }) async {
     final PlatformFile? datei = await FilePicker.pickFile(dialogTitle: titel);
     if (datei == null) return null;
+    return lesen(
+      name: datei.name,
+      laenge: datei.length,
+      bytes: datei.readAsBytes,
+      maxBytes: maxBytes,
+    );
+  }
+
+  /// Liest eine ausgewählte Datei, höchstens [maxBytes]. Meldet die Plattform
+  /// die [laenge] vorab, wird eine zu große Datei gar nicht erst gelesen.
+  @visibleForTesting
+  static Future<GewaehlteDatei> lesen({
+    required String name,
+    required Future<int?> Function() laenge,
+    required Future<Uint8List> Function() bytes,
+    required int maxBytes,
+  }) async {
+    const SchlafFehler zuGross = SchlafFehler.hinweis('Die Datei ist zu groß.');
     try {
-      final int? laenge = await datei.length();
-      if (laenge != null && laenge > maxBytes) {
-        throw const SchlafFehler.hinweis('Die Datei ist zu groß.');
-      }
-      final Uint8List bytes = await datei.readAsBytes();
-      if (bytes.length > maxBytes) {
-        throw const SchlafFehler.hinweis('Die Datei ist zu groß.');
-      }
-      return GewaehlteDatei(datei.name, bytes);
+      final int? vorab = await laenge();
+      if (vorab != null && vorab > maxBytes) throw zuGross;
+      final Uint8List inhalt = await bytes();
+      if (inhalt.length > maxBytes) throw zuGross;
+      return GewaehlteDatei(name, inhalt);
     } on SchlafFehler {
       rethrow;
     } on Object {

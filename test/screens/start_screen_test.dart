@@ -301,6 +301,33 @@ void main() {
     });
   });
 
+  group('Symbol des Zustands', () {
+    String symbol(WidgetTester tester) => tester
+        .widget<MhSymbol>(
+          find.descendant(
+            of: find.byKey(const Key('zustandssymbol')),
+            matching: find.byType(MhSymbol),
+          ),
+        )
+        .name;
+
+    testApp('wach zeigt die Sonne, schlafend das Schlaf-Symbol', (
+      WidgetTester tester,
+      TestApp app,
+    ) async {
+      await app.starten(tester);
+      expect(symbol(tester), MhSymbole.sun);
+
+      await app.tippe(tester, find.text('Schläft jetzt'));
+      expect(symbol(tester), MhSymbole.sleep);
+      // Schmuck: Vorgelesen werden nur Zustand und Dauer.
+      expect(
+        tester.getSemantics(find.byKey(const Key('zustand'))).label,
+        'Schläft seit 15:00\n0 Min',
+      );
+    });
+  });
+
   group('Zähler', () {
     testApp('Plus und Minus speichern sofort', (
       WidgetTester tester,
@@ -712,6 +739,28 @@ void main() {
       await app.tippe(tester, find.text('Eintragen'));
       expect(find.text('Schläft jetzt'), findsOneWidget);
     });
+
+    testApp('Betriebsart „Server“: kein Hinweis auf Beispieldaten', (
+      WidgetTester tester,
+      TestApp app,
+    ) async {
+      await app.starten(tester);
+
+      await app.tippe(tester, find.text('Verlauf'));
+
+      expect(find.textContaining('Beispieldaten'), findsNothing);
+    });
+
+    testApp('Betriebsart „Lokal“: Der Verlauf nennt die Beispieldaten', (
+      WidgetTester tester,
+      TestApp app,
+    ) async {
+      await app.starten(tester);
+
+      await app.tippe(tester, find.text('Verlauf'));
+
+      expect(find.textContaining('Beispieldaten'), findsOneWidget);
+    }, lokal: true);
 
     testApp('im Verlauf zählt „Aktualisieren“ für den Verlauf', (
       WidgetTester tester,

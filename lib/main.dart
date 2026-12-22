@@ -1,16 +1,16 @@
 import 'dart:async';
 
 import 'package:flutter/foundation.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 
 import 'app.dart';
 import 'settings/app_settings.dart';
 import 'state/app_state.dart';
+import 'texte/lizenzen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  schriftLizenzAnmelden();
+  LicenseRegistry.addLicense(schriftLizenz);
 
   // Erster Start: Betriebsart „Lokal“, leere Datenbank, keine Vorgaben.
   final AppSettings einstellungen = await AppSettings.laden();
@@ -18,14 +18,4 @@ Future<void> main() async {
   unawaited(state.laden());
 
   runApp(SchlafApp(einstellungen: einstellungen, state: state));
-}
-
-/// Die Lizenz der Schrift Figtree (SIL OFL) erscheint unter
-/// „Einstellungen → Lizenzen“.
-void schriftLizenzAnmelden([AssetBundle? bundle]) {
-  LicenseRegistry.addLicense(() async* {
-    yield LicenseEntryWithLineBreaks(const <String>[
-      'Figtree',
-    ], await (bundle ?? rootBundle).loadString('assets/fonts/OFL.txt'));
-  });
 }
