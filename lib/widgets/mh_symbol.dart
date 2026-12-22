@@ -12,7 +12,9 @@ abstract final class MhSymbole {
   static const String calendar = 'calendar';
   static const String chart = 'chart';
   static const String check = 'check';
+  static const String chevronDown = 'chevron-down';
   static const String chevronRight = 'chevron-right';
+  static const String chevronUp = 'chevron-up';
   static const String clock = 'clock';
   static const String close = 'close';
   static const String cloud = 'cloud';
@@ -40,7 +42,9 @@ abstract final class MhSymbole {
     calendar,
     chart,
     check,
+    chevronDown,
     chevronRight,
+    chevronUp,
     clock,
     close,
     cloud,
