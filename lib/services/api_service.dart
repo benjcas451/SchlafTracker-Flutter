@@ -39,10 +39,8 @@ class ApiService implements SchlafService {
     this.cfClientId,
     this.cfClientSecret,
     this.wartezeit = const Duration(seconds: 20),
-    SecurityContext? kontext,
-  }) : _httpErlaubt = true,
-       // ignore: prefer_initializing_formals
-       _kontext = kontext;
+    this._kontext,
+  }) : _httpErlaubt = true;
 
   /// Vollständige Adresse der `api.php`.
   final String basisUrl;
