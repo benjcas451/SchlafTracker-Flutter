@@ -1,11 +1,11 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../models/eintrag.dart';
+import '../texte/erklaerung.dart';
 import '../widgets/mh.dart';
 import 'bearbeiten_screen.dart';
 import 'einstellungen_screen.dart';
 import 'erklaerung_screen.dart';
-import '../texte/erklaerung.dart';
 
 /// Öffnet die Einstellungen. Sie sind von überall erreichbar, auch ohne
 /// Verbindung und ohne geladenen Stand.
