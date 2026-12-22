@@ -12,13 +12,23 @@ import 'regeln.dart';
 import 'schlaf_service.dart';
 import 'verlauf_beispiel.dart';
 
+/// Sicherung des lokalen Bestands als JSON-Text.
+abstract interface class LokalSicherung {
+  /// Alle Einträge als JSON-Text, zum Ablegen als Datei.
+  Future<String> sicherungExportieren();
+
+  /// Liest eine Sicherung ein und ersetzt damit den Bestand. Liefert die Zahl
+  /// der Einträge; wirft [SchlafFehler] (400), wenn die Datei nicht passt.
+  Future<int> sicherungImportieren(String text);
+}
+
 /// Betriebsart „Lokal“: Die Einträge liegen in einer SQLite-Datenbank auf dem
 /// Gerät, mit denselben Feldern wie die Tabelle `schlaf_entries` des Servers.
 ///
 /// Der Dienst setzt dieselben Regeln durch wie der Server und meldet Fehler
 /// mit denselben Texten und Codes (siehe `regeln.dart`). Der Verlauf zeigt in
 /// dieser Betriebsart fest mitgelieferte Beispieldaten.
-class LokalService implements SchlafService {
+class LokalService implements SchlafService, LokalSicherung {
   LokalService({
     this._fabrik,
     this._pfad,
@@ -416,6 +426,7 @@ class LokalService implements SchlafService {
   // ── Sicherung ──────────────────────────────────────────────────────────────
 
   /// Alle Einträge als JSON-Text (von alt nach neu), zum Ablegen als Datei.
+  @override
   Future<String> sicherungExportieren() async {
     final Database db = await _datenbank();
     final List<Map<String, Object?>> zeilen = await db.rawQuery(
@@ -443,6 +454,7 @@ class LokalService implements SchlafService {
   /// Liest eine Sicherung ein und **ersetzt** damit den Bestand. Die Datei
   /// wird vorher vollständig geprüft; bei einem Fehler ([SchlafFehler], 400)
   /// bleibt der Bestand, wie er war. Liefert die Zahl der Einträge.
+  @override
   Future<int> sicherungImportieren(String text) async {
     final List<Zeile> zeilen = _sicherungLesen(text, _uhr);
     await _schreiben((Transaction txn) async {

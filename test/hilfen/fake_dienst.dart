@@ -135,11 +135,10 @@ class FakeDienst implements SchlafService {
   Future<String> verlauf(String zeitraum) =>
       _aufruf('verlauf $zeitraum', () => server.verlauf(zeitraum));
 
+  /// Wurde [dispose] aufgerufen? Der Bestand bleibt dabei erhalten; Tests
+  /// schließen ihn selbst mit `server.schliessen()`.
   bool entsorgt = false;
 
   @override
-  void dispose() {
-    entsorgt = true;
-    server.dispose();
-  }
+  void dispose() => entsorgt = true;
 }

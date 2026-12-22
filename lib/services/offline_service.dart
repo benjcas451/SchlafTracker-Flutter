@@ -354,10 +354,10 @@ class OfflineService extends ChangeNotifier implements SchlafService {
 
   @override
   Future<Eintrag> unterbrechung(Grund grund, int schritt, {int? id}) async {
-    final int? echteId = id == null ? null : _echteId(id);
+    final int? echt = id == null ? null : echteId(id);
     // Mit `id` an einem anderen als dem laufenden Schlaf: nur mit Verbindung.
-    if (echteId != null && !_istLaufender(echteId)) {
-      final int ziel = _nurEchte(echteId);
+    if (echt != null && !_istLaufender(echt)) {
+      final int ziel = _nurEchte(echt);
       return _nurMitVerbindung(() async {
         final Eintrag e = await _server.unterbrechung(grund, schritt, id: ziel);
         await _merken(e);
@@ -368,7 +368,7 @@ class OfflineService extends ChangeNotifier implements SchlafService {
       () => _server.unterbrechung(
         grund,
         schritt,
-        id: echteId == null || echteId < 0 ? null : echteId,
+        id: echt == null || echt < 0 ? null : echt,
       ),
     );
     if (vomServer != null) {
@@ -403,7 +403,7 @@ class OfflineService extends ChangeNotifier implements SchlafService {
 
   @override
   Future<Eintrag> update(int id, EintragAenderung aenderung) async {
-    final int echteId = _echteId(id);
+    final int echt = echteId(id);
     // Rückgängig nach „Aufgewacht“, solange der Stopp noch wartet: Der
     // gemerkte Stopp verschwindet, der Schlaf läuft wieder.
     final List<Tipp> tipps = _schlange.tipps;
@@ -414,13 +414,13 @@ class OfflineService extends ChangeNotifier implements SchlafService {
         tipps: tipps.sublist(0, tipps.length - 1),
       );
       final int laufend = _laufend(davor);
-      if (laufend >= 0 && davor[laufend].id == echteId) {
+      if (laufend >= 0 && davor[laufend].id == echt) {
         await _schlange.entfernen((Tipp t) => t.nr == tipps.last.nr);
         _melden();
         return eintragAusZeile(davor[laufend], _uhr);
       }
     }
-    final int ziel = _nurEchte(echteId);
+    final int ziel = _nurEchte(echt);
     return _nurMitVerbindung(() async {
       final Eintrag e = await _server.update(ziel, aenderung);
       await _merken(e);
@@ -430,31 +430,31 @@ class OfflineService extends ChangeNotifier implements SchlafService {
 
   @override
   Future<void> delete(int id) async {
-    final int echteId = _echteId(id);
-    if (echteId < 0) {
+    final int echt = echteId(id);
+    if (echt < 0) {
       // Rückgängig nach „Schläft jetzt“, solange der Start noch wartet: Der
       // gemerkte Start verschwindet samt allem, was an ihm hing.
-      await _schlange.entfernen((Tipp t) => t.gruppe == -echteId);
+      await _schlange.entfernen((Tipp t) => t.gruppe == -echt);
       _melden();
       return;
     }
     final bool? geloescht = await _direkt(() async {
-      await _server.delete(echteId);
+      await _server.delete(echt);
       return true;
     });
     if (geloescht ?? false) {
-      await _vergessen(echteId);
+      await _vergessen(echt);
       return;
     }
     // Ohne Verbindung lässt sich nur der eben begonnene Schlaf löschen.
-    if (!_istLaufender(echteId)) {
+    if (!_istLaufender(echt)) {
       throw const SchlafFehler.netz(nurMitVerbindung, nieGesendet: true);
     }
     // Zähler-Tipps an diesem Schlaf sind damit hinfällig.
     await _schlange.entfernen(
       (Tipp t) => t.gruppe == 0 && t.art == TippArt.unterbrechung,
     );
-    await _anhaengen(TippArt.delete, _uhr, gruppe: 0, id: echteId);
+    await _anhaengen(TippArt.delete, _uhr, gruppe: 0, id: echt);
   }
 
   bool _istLaufender(int id) {
@@ -463,8 +463,9 @@ class OfflineService extends ChangeNotifier implements SchlafService {
     return laufend >= 0 && zeilen[laufend].id == id;
   }
 
-  /// Die `id` auf dem Server, falls der gemerkte Start schon nachgereicht ist.
-  int _echteId(int id) => _echteIds[id] ?? id;
+  /// Die `id` auf dem Server, falls der gemerkte Start schon nachgereicht
+  /// ist; sonst die übergebene `id`.
+  int echteId(int id) => _echteIds[id] ?? id;
 
   /// Ein Schlaf, der noch auf die Verbindung wartet, hat keine `id` auf dem
   /// Server und lässt sich dort nicht ansprechen.
