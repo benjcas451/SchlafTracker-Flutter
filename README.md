@@ -7,7 +7,7 @@ Unterbrechungen, nicht mehrere kurze.
 - Ein Tipp auf „Schläft jetzt“ beginnt einen Schlaf, „Aufgewacht“ beendet ihn; beides lässt sich zurücknehmen.
 - Während des Schlafs zählen drei Zähler die Unterbrechungen. Jeder Tipp speichert sofort.
 - Die App zeigt, seit wann das Baby wach ist oder schläft, die Summe von heute und die letzten Einträge.
-- Einträge lassen sich nachtragen, bearbeiten und löschen.
+- Einträge lassen sich auf einer eigenen Seite nachtragen, bearbeiten und löschen.
 - Die Ansicht „Verlauf“ zeigt Diagramme über 7 Tage, 30 Tage, 6 Monate und 1 Jahr.
 
 Die App gehört zur Familie der Tracker-Apps (Wickel, Stillzeit, Medikamente und weitere) und ist deren erste
@@ -15,6 +15,25 @@ in Flutter. Sie folgt demselben Design Guide „Minze & Honig“ und spricht mit
 Paketname `schlaf`, Kennung `org.dwarftsch.schlaf` auf beiden Plattformen.
 
 ---
+
+## Bedienung
+
+Die Startseite hat oben den Kopf mit „Aktualisieren“ und „Einstellungen“, darunter den Umschalter
+„Eintragen | Verlauf“.
+
+- **Eintragen:** oben der Zustand („Wach seit …“ oder „Schläft seit …“) mit dem großen Knopf „Schläft jetzt“ oder
+  „Aufgewacht“. Nach dem Tipp erscheint eine Zeile mit „Rückgängig“. Während des Schlafs stehen darunter die drei
+  Zähler, dann die Zeile „Heute“ und die Liste „Letzte Einträge“ mit „Nachtragen“ und „Ältere anzeigen“. Läuft
+  ein Schlaf seit über 24 Stunden, ersetzt ein Hinweis mit „Ende eintragen“ und „Eintrag löschen“ den großen Knopf.
+- **Nachtragen und Bearbeiten** sind eine eigene Seite, kein Dialog: Beginn und Ende (Tag und Uhrzeit, in
+  Berliner Zeit), die drei Zähler, Notiz, „Speichern“ und beim Bearbeiten „Löschen“ mit Rückfrage. Der Stift an
+  einem Eintrag öffnet sie; „Schläft weiter“ am neuesten beendeten Eintrag lässt ihn ohne Umweg wieder laufen.
+- **Verlauf:** Zeitraum-Schalter 7 T · 30 T · 6 M · 1 J, Kennzahlen und Diagramme, siehe [Verlauf](#verlauf).
+  „Aktualisieren“ im Kopf lädt hier nur den Verlauf neu.
+- **Einstellungen:** eigene Seite mit Betriebsart, Anmeldung, „Verbindung testen“, in der Betriebsart „Lokal“
+  der Sicherung, dazu die Erklärtexte „Aufbau API“ und „Aufbau Datenbank“, die Version und die Lizenzen.
+- Meldungen („Aufgewacht nach …“, verworfene Tipps) erscheinen kurz am unteren Rand. Die App folgt der hellen
+  oder dunklen Darstellung des Systems und der dort eingestellten Schriftgröße.
 
 ## Betriebsarten und Anmeldung
 
@@ -40,8 +59,12 @@ Für die Betriebsart „Server“ gibt es drei Arten der Anmeldung:
   Zertifikat im privaten Speicher der App. Adressen und die gewählte Betriebsart stehen in den gewöhnlichen
   Einstellungen der App.
 - Im Programm steht keine Adresse und kein Schlüssel. Beim ersten Start sind alle Felder leer.
-- „Verbindung testen“ ruft `action=status` auf. Lehnt der Server die Anmeldung ab (401 oder 403), führt die App
-  in die Einstellungen.
+- „Verbindung testen“ ruft `action=status` auf. Lehnt der Server die Anmeldung ab (401 oder 403), bietet die
+  App den Weg in die Einstellungen an.
+- Was die App sendet und was ein Server verlangt, ist zweierlei. Der Server der Entwickler lässt eine Anfrage
+  mit gültigem Client-Zertifikat ohne Key durch (das Zertifikat prüft der Webserver). In jedem anderen Fall
+  verlangt er den Key, auch hinter Cloudflare Access, denn dessen Kopfzeilen prüft Cloudflare und nicht die
+  `api.php`. Sonst antwortet er mit `401` und `{"error": "Unauthorized"}`.
 
 ## Einrichtung auf einem neuen Gerät
 
@@ -89,20 +112,42 @@ Zustandsverwaltung mit `provider` und `ChangeNotifier`, keine Code-Erzeugung. HT
 
 ```
 lib/
-  main.dart, app.dart   Start der App und ihr Rahmen
+  main.dart, app.dart   Start der App und ihr Rahmen (Theme, Bereitstellung von Einstellungen, Zustand, Uhr)
   models/               Eintrag, Status und Liste so, wie die Schnittstelle sie liefert; Verlauf-Vertrag Version 1
-  util/                 Berliner Zeit ohne Zeitzonen-Datenbank des Geräts; Texte für Dauern
+  util/                 Berliner Zeit ohne Zeitzonen-Datenbank des Geräts; Texte für Dauern; Skala der Diagramme
   services/             Datenquellen hinter einer gemeinsamen Schnittstelle (siehe unten)
   settings/             Einstellungen, Betriebsart und Anmeldung, Schlüsselspeicher
-  state/                Zustand der App: wach, schläft oder überfällig; Rückgängig, Liste, Meldungen
-  theme/                Farben hell und dunkel, Schrift und Abstände aus dem Design Guide
-  widgets/              Bausteine der Oberfläche und die Diagramme
-  screens/              die Ansichten der App
-  texte/                Erklärtexte „Aufbau API“ und „Aufbau Datenbank“ für die Einstellungen
+  state/                Zustand der App: wach, schläft oder überfällig; Rückgängig, Liste, Meldungen, Verlauf laden
+  theme/                Farben hell und dunkel, Schrift und Maße aus dem Design Guide
+  widgets/              Bausteine der Oberfläche („Mh…“) und die Diagramme
+  screens/              die Seiten der App und was nur sie brauchen
+  texte/                Erklärtexte „Aufbau API“ und „Aufbau Datenbank“, Name und Version, Lizenz der Schrift
 tool/                   Werkzeug für die Beispieldaten, Quelle des App-Symbols
-assets/verlauf/         Beispieldaten für den Verlauf im lokalen Modus
+assets/                 Symbole (`icons/`), Schrift Figtree (`fonts/`), Beispieldaten für den Verlauf (`verlauf/`)
 docs/                   Verlauf-Vertrag
 ```
+
+Die Oberfläche unter `lib/screens/`, `lib/widgets/`, `lib/theme/` und `lib/texte/`:
+
+| Datei | Aufgabe |
+|---|---|
+| `screens/start_screen.dart` | Startseite: Kopf, Umschalter „Eintragen \| Verlauf“, Meldungen am unteren Rand. |
+| `screens/eintragen_ansicht.dart` | Reiter „Eintragen“: Zustand, großer Knopf, Rückgängig, Zähler, „Heute“, letzte Einträge. |
+| `screens/eintrag_zeile.dart` | Ein Schlaf in der Liste, mit Stift und „Schläft weiter“. |
+| `screens/bearbeiten_screen.dart` | Eigene Seite „Schlaf nachtragen“ und „Schlaf bearbeiten“, auch „Ende eintragen“ und Löschen. |
+| `screens/verlauf_screen.dart` | Reiter „Verlauf“: Zeitraum-Schalter, Laden, Fehler, „Stand: …“, Beispieldaten. |
+| `screens/einstellungen_screen.dart` | Betriebsart, Anmeldung, Zertifikat, „Verbindung testen“, Sicherung, Info. |
+| `screens/erklaerung_screen.dart` | Zeigt einen Erklärtext zum Lesen und Kopieren. |
+| `screens/wege.dart` | Öffnet Einstellungen, Bearbeiten und Erklärtexte als eigene Seiten. |
+| `screens/datei_dienst.dart`, `screens/app_uhr.dart` | Dateiauswahl und Uhr der Oberfläche; in Tests nachgestellt. |
+| `widgets/mh.dart` | Ein Import für Theme und alle Bausteine. |
+| `widgets/mh_kopf.dart`, `mh_knoepfe.dart`, `mh_felder.dart`, `mh_zaehler.dart`, `mh_dialoge.dart`, `mh_symbol.dart` | Kopf und „Zurück“, Knöpfe, Eingabefelder, Zähler mit Minus und Plus, Rückfrage und kurze Meldung, Liniensymbole. |
+| `widgets/mh_bausteine.dart` | Segmentschalter, Karte, Listenzeile, Gruppenlabel, Marke, Meldungsleiste, Leerzustand, Ladeanzeige, Auswahl- und Schalterzeile. |
+| `widgets/mh_diagramm.dart` | Verlauf zeichnen: Kennzahlen, Balken, Kurve, Ring, Legende, Hinweis beim Antippen, „Werte als Tabelle“. |
+| `widgets/mh_diagramm_maler.dart` | Die Zeichner (`CustomPainter`) und ihre Maße; keine Diagramm-Bibliothek. |
+| `theme/mh_farben.dart`, `mh_typo.dart`, `mh_theme.dart` | Rollen-Farben hell und dunkel samt `data-1` bis `data-6`, Schriftstile in Figtree, Maße und das Theme. |
+| `texte/aufbau_api.dart`, `aufbau_datenbank.dart`, `erklaerung.dart` | Die beiden Erklärtexte und ihr Aufbau aus Abschnitten. |
+| `texte/app_info.dart`, `lizenzen.dart` | Titel, Anzeigename und Version; Lizenz der Schrift für die Lizenzseite. |
 
 Die Dienste unter `lib/services/`:
 
@@ -115,6 +160,7 @@ Die Dienste unter `lib/services/`:
 | `regeln.dart` | Die Rechen- und Prüfregeln des Servers, mit denselben Fehlertexten und Codes. |
 | `offline_service.dart`, `warteschlange.dart` | Warteschlange vor dem Server für Tipps ohne Verbindung. |
 | `verlauf_beispiel.dart` | Lädt die Beispieldaten für den Verlauf aus den Assets. |
+| `verlauf_ablauf.dart` | Verlauf laden: Antwort des Servers lesen und je Verbindung und Zeitraum merken; ohne Verbindung der letzte Stand. |
 | `service_factory.dart` | Baut aus den Einstellungen den passenden Dienst. |
 | `fehler.dart` | Die eine Ausnahme aller Dienste (`SchlafFehler`) mit dem Text für die Anzeige. |
 
@@ -242,6 +288,9 @@ In der Betriebsart „Server“ bleibt die App ohne Verbindung benutzbar:
   schon getippt wurde), verwirft die App ihn und alles, was daran hing, zeigt eine Meldung und danach den Stand
   des Servers.
 - **Nachtragen, Bearbeiten und Löschen älterer Einträge** gehen nur mit Verbindung.
+- **Der Verlauf** zeigt ohne Verbindung die zuletzt geladene Antwort des gewählten Zeitraums mit „Stand: …“
+  (Datum und Uhrzeit des Abrufs). Wurde der Zeitraum mit dieser Verbindung noch nie geladen, steht dort ein Satz
+  statt leerer Diagramme.
 
 Die Warteschlange liegt auf dem Gerät und übersteht einen Neustart. Jede Verbindung (Anmeldeart und Adresse)
 hat ihre eigene; ein Wechsel des Servers erbt keine Tipps. In der Betriebsart „Lokal“ gibt es keine
@@ -250,8 +299,32 @@ Warteschlange, dort wird immer sofort gespeichert.
 ## Verlauf
 
 **Der Server rechnet alle Zahlen aus, die App zeichnet nur.** Das Format steht in
-[`docs/verlauf-vertrag.md`](docs/verlauf-vertrag.md) (Version 1, `app` `schlaf`). Kommt auf dem Server ein
-Diagramm dazu, erscheint es ohne neue Version der App.
+[`docs/verlauf-vertrag.md`](docs/verlauf-vertrag.md) (Version 1, `app` `schlaf`). Die App zeichnet jedes
+Diagramm der Antwort in deren Reihenfolge; kommt auf dem Server eines dazu, erscheint es ohne neue Version der
+App. Arten, die sie nicht kennt, überspringt sie.
+
+Die Ansicht folgt dem Design Guide (Abschnitt „Diagramme“) und den Bausteinen der Schwester-Apps:
+
+- **Zeiträume:** 7 T, 30 T (Vorgabe), 6 M und 1 J. Jeder Wechsel lädt neu; die Wahl bleibt beim Wechsel zu
+  „Eintragen“ erhalten, solange die App läuft.
+- **Arten:** Balken (gestapelt oder einzeln, `null` bleibt eine Lücke, optionale Hilfslinie, hervorgehobene
+  Balken), Kurve (gebündelt mit Unterbrechung bei `null`, oder zeitgetreu aus `punkte`) und Ring mit der Summe in
+  der Mitte. Gezeichnet wird mit `CustomPainter`, ohne Diagramm-Bibliothek und ohne Animation.
+- **Achsen:** die y-Achse hat vier gleiche Schritte bis zu einer runden Obergrenze; die x-Beschriftung kommt aus
+  `achse[].label` und wird ausgedünnt, wenn es eng wird. Das laufende Bündel ist leicht zurückgenommen.
+- **Farben:** nur die Tokens `data-1` bis `data-6` aus dem Theme, hell und dunkel.
+- **Antippen:** Ein Tipp auf einen Balken oder Punkt zeigt daneben `achse[].lang` und die Werte aller Reihen,
+  bei gestapelten Balken auch die Summe. Ein zweiter Tipp schließt den Hinweis.
+- **Werte als Tabelle:** unter jedem Balken- und Kurvendiagramm zum Aufklappen. Beim Ring steht jeder Wert mit
+  seinem Anteil schon in der Legende.
+- **Vorleseprogramme:** Jedes Diagramm trägt einen Text mit Titel, Zeitraum, höchstem und letztem Wert; die
+  einzelnen Werte liest die Tabelle zeilenweise vor.
+- **Zustände:** Ladeanzeige; bei einem Fehler dessen Text mit „Erneut versuchen“ (bei 401 auch „Einstellungen
+  öffnen“); „noch keine Daten“, wenn kein Diagramm Werte hat; ein Hinweis auf ein Update der App, wenn der
+  Server eine andere `version` liefert. Kennt der Server `action=verlauf` nicht, meldet das nur diese Ansicht.
+- **Ohne Verbindung** (Betriebsart „Server“): Die App merkt sich je Verbindung und Zeitraum die zuletzt
+  geladene Antwort und zeigt sie mit „Stand: …“. Fehler des Servers (401, 400, 404) überdecken nie einen alten
+  Stand, sie werden gemeldet.
 
 Für den Schlaf liefert der Server:
 

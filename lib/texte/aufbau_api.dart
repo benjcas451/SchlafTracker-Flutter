@@ -103,7 +103,7 @@ const String _aufrufe = r'''• GET <Basis-URL>?action=status
 
 • GET <Basis-URL>?action=verlauf&zeitraum=7t
   Liefert die fertig gerechneten Diagramme für die Ansicht "Verlauf". Zeiträume: 7t, 30t, 6m, 1j. Ohne "zeitraum" gilt 30t. Bei einem anderen Wert kommt 400 mit {"error": "Unbekannter Zeitraum", "erlaubt": ["7t", "30t", "6m", "1j"]}.
-  Der Aufbau der Antwort steht weiter unten. Fehlt dieser Aufruf auf dem Server, zeigt nur die Ansicht "Verlauf" eine Fehlermeldung, alles andere funktioniert.''';
+  Der Aufbau der Antwort steht weiter unten. Fehlt dieser Aufruf auf dem Server, zeigt nur die Ansicht "Verlauf" die Fehlermeldung des Servers und "Erneut versuchen", alles andere funktioniert.''';
 
 const String _weitere = r'''Die App nutzt ihn nicht. Er ist praktisch für andere Programme, etwa eine Haussteuerung.
 
@@ -114,7 +114,9 @@ const String _ohneVerbindung = r'''Ist der Server nicht erreichbar, merkt sich d
 
 Sobald der Server wieder antwortet, reicht die App die Tipps der Reihe nach nach: start mit "beginn", stop mit "ende". Lehnt der Server einen Tipp ab (400, 404 oder 409), verwirft die App ihn, zeigt den Stand des Servers und meldet das.
 
-Nachtragen, Bearbeiten und das Löschen älterer Einträge gehen nur mit Verbindung.''';
+Nachtragen, Bearbeiten und das Löschen älterer Einträge gehen nur mit Verbindung.
+
+Die Ansicht "Verlauf" merkt sich je Zeitraum die zuletzt geladene Antwort von action=verlauf. Ohne Verbindung zeigt sie diesen Stand mit Datum und Uhrzeit. Wurde der Zeitraum noch nie geladen, steht dort ein Satz statt leerer Diagramme.''';
 
 const String _verlauf =
     r'''Der Server rechnet alles aus, die App zeichnet nur. Beispiel, gekürzt:
@@ -135,7 +137,7 @@ const String _verlauf =
   art "kreis": "segmente" mit "id", "name", "farbe" und "wert".
 • "farbe" ist ein Name von "data-1" bis "data-6", kein Farbwert.
 
-Der Server der Entwickler liefert für den Schläfchen-Tracker: Balken "Schlaf pro Tag" in Stunden (gestapelt nach Nacht und Tag), Balken "Unterbrechungen pro Nacht" (gestapelt nach Stillen, Windel, Sonstiges) und Kurve "Längster Schlaf am Stück" in Stunden. Gab es im Zeitraum Unterbrechungen, kommt der Kreis "Gründe der Unterbrechungen" dazu. Die App zeichnet jedes Diagramm, das der Server schickt.
+Der Server der Entwickler liefert für den Schläfchen-Tracker: Balken "Schlaf pro Tag" in Stunden (gestapelt nach Nacht und Tag), Balken "Unterbrechungen pro Nacht" (gestapelt nach Stillen, Windel, Sonstiges) und Kurve "Längster Schlaf am Stück" in Stunden. Gab es im Zeitraum Unterbrechungen, kommt der Kreis "Gründe der Unterbrechungen" dazu. Die App zeichnet jedes Diagramm, das der Server schickt, in dieser Reihenfolge. Arten, die sie nicht kennt, überspringt sie. Steht in "version" etwas anderes als 1, zeigt sie statt der Diagramme den Hinweis, die App zu aktualisieren.
 
 "Schlaf pro Tag" teilt jeden Schlaf an Mitternacht auf die Kalendertage. Die übrigen Auswertungen ordnen einen Schlaf dem Tag seines Beginns zu, bei Beginn vor 06:00 dem Vortag. So bleibt eine Nacht beisammen.''';
 

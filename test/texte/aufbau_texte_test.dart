@@ -178,6 +178,18 @@ void main() {
       expect(anmeldung, contains('Die api.php prüft sie nicht'));
     });
 
+    test('sagt, was der Verlauf ohne Verbindung und bei Fehlern zeigt', () {
+      final String ohne = aufbauApi
+          .firstWhere((ErklaerAbschnitt a) => a.titel == 'Ohne Verbindung')
+          .text;
+      expect(ohne, contains('zuletzt geladene Antwort von action=verlauf'));
+      expect(
+        api,
+        contains('die Fehlermeldung des Servers und "Erneut versuchen"'),
+      );
+      expect(api, contains('Steht in "version" etwas anderes als 1'));
+    });
+
     test('nennt Betriebsarten und Anmeldungen wie die Einstellungen', () {
       for (final Betriebsart art in Betriebsart.values) {
         expect(api, contains('"${art.anzeige}"'), reason: art.anzeige);
