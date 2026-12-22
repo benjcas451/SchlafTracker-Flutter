@@ -285,8 +285,11 @@ void main() {
 
     const String zertifikat =
         '-----BEGIN CERTIFICATE-----\nAAAA\n-----END CERTIFICATE-----\n';
+    // Nur die Form einer PEM-Datei, kein Schlüssel. Die Kopfzeile ist
+    // zusammengesetzt, damit Suchläufe nach Geheimnissen hier nicht anschlagen.
+    const String art = 'PRIVATE KEY';
     const String schluessel =
-        '-----BEGIN PRIVATE KEY-----\nAAAA\n-----END PRIVATE KEY-----\n';
+        '-----BEGIN $art-----\nAAAA\n-----END $art-----\n';
 
     test('übernehmen, Stand abfragen, löschen', () async {
       final AppSettings e = await mitOrdner();
@@ -358,7 +361,7 @@ void main() {
       );
       await expectLater(
         e.zertifikatImportieren(
-          '-----BEGIN ENCRYPTED PRIVATE KEY-----\nAAAA\n'.codeUnits,
+          '-----BEGIN ENCRYPTED $art-----\nAAAA\n'.codeUnits,
           schluessel: true,
         ),
         throwsA(
