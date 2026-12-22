@@ -5,13 +5,13 @@ import 'dart:ui' show AppLifecycleState;
 import 'package:flutter/foundation.dart';
 
 import '../models/eintrag.dart';
-import '../models/verlauf.dart';
 import '../services/fehler.dart';
 import '../services/lokal_service.dart';
 import '../services/offline_service.dart';
 import '../services/regeln.dart';
 import '../services/schlaf_service.dart';
 import '../services/service_factory.dart';
+import '../services/verlauf_ablauf.dart';
 import '../settings/app_settings.dart';
 import '../util/dauer_text.dart';
 
@@ -561,22 +561,31 @@ class AppState extends ChangeNotifier {
 
   // ── Verlauf, Verbindung, Sicherung ─────────────────────────────────────────
 
-  /// Diagrammdaten für `7t`, `30t`, `6m` oder `1j`. Wirft [SchlafFehler] mit
-  /// einem Text zum Anzeigen.
-  Future<Verlauf> verlauf(String zeitraum) async {
-    try {
-      return Verlauf.ausText(await dienst.verlauf(zeitraum));
-    } on SchlafFehler catch (fehler) {
-      if (fehler.anmeldungNoetig && !_anmeldungNoetig) {
-        _anmeldungNoetig = true;
-        _melde();
-      }
-      rethrow;
-    } on FormatException {
-      throw const SchlafFehler.hinweis(
-        'Die Antwort des Servers ist nicht lesbar.',
-      );
+  /// Lädt den Verlauf für `7t`, `30t`, `6m` oder `1j`.
+  ///
+  /// Betriebsart „Server“: die Antwort des Servers; sie wird je Verbindung
+  /// und Zeitraum gemerkt. Ohne Verbindung kommt dieser letzte Stand mit
+  /// seinem Zeitpunkt, oder ein Satz, wenn es keinen gibt. Betriebsart
+  /// „Lokal“: die mitgelieferten Beispieldaten, als Beispiel gekennzeichnet.
+  ///
+  /// Wirft nicht; Fehler stehen als [VerlaufFehler] im Ergebnis.
+  Future<VerlaufZustand> verlaufLaden(String zeitraum) async {
+    final SchlafService d = dienst;
+    if (istLokal) return ladeVerlaufBeispiel(() => d.verlauf(zeitraum));
+    final VerlaufZustand zustand = await ladeVerlaufVomServer(
+      schluessel: '${einstellungen.warteschlangenKennung}|$zeitraum',
+      ablage: VerlaufSpeicher(einstellungen.prefs),
+      abruf: () => d.verlauf(zeitraum),
+      jetzt: _jetzt,
+    );
+    if (zustand is VerlaufFehler &&
+        zustand.anmeldungNoetig &&
+        !_anmeldungNoetig &&
+        identical(d, _dienst)) {
+      _anmeldungNoetig = true;
+      _melde();
     }
+    return zustand;
   }
 
   /// „Verbindung testen“ in den Einstellungen: ruft `status` mit den

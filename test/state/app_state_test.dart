@@ -7,6 +7,7 @@ import 'package:schlaf/services/fehler.dart';
 import 'package:schlaf/services/lokal_service.dart';
 import 'package:schlaf/services/offline_service.dart';
 import 'package:schlaf/services/schlaf_service.dart';
+import 'package:schlaf/services/verlauf_ablauf.dart';
 import 'package:schlaf/settings/app_settings.dart';
 import 'package:schlaf/settings/verbindung.dart';
 import 'package:schlaf/state/app_state.dart';
@@ -1063,10 +1064,15 @@ void main() {
   });
 
   group('Verlauf', () {
-    test('liefert die gelesene Antwort', () async {
-      final Verlauf verlauf = await state.verlauf('7t');
-      expect(verlauf.app, 'schlaf');
-      expect(verlauf.diagramm('laengster')!.art, VerlaufArt.kurve);
+    test('Antwort vom Server: gelesen, ohne Stand, kein Beispiel', () async {
+      final VerlaufZustand z = await state.verlaufLaden('7t');
+
+      expect(z, isA<VerlaufDaten>());
+      z as VerlaufDaten;
+      expect(z.verlauf.app, 'schlaf');
+      expect(z.verlauf.diagramm('laengster')!.art, VerlaufArt.kurve);
+      expect(z.stand, isNull);
+      expect(z.beispiel, isFalse);
       expect(server.aufrufe, <String>['verlauf 7t']);
     });
 
@@ -1074,25 +1080,84 @@ void main() {
       expect(state.verlaufIstBeispiel, isFalse);
       await einstellungen.setzeBetriebsart(Betriebsart.lokal);
       expect(state.verlaufIstBeispiel, isTrue);
+
+      final VerlaufZustand z = await state.verlaufLaden('7t');
+
+      expect((z as VerlaufDaten).beispiel, isTrue);
+      // Beispiele kommen nicht in den Zwischenspeicher.
+      expect(
+        prefs.getKeys().where((String k) => k.startsWith('schlaf.verlauf.')),
+        isEmpty,
+      );
     });
 
     test('401 setzt das Signal für die Einstellungen', () async {
       server.fehler = const SchlafFehler('Nicht angemeldet', 401);
-      await expectLater(
-        state.verlauf('7t'),
-        throwsA(
-          isA<SchlafFehler>().having(
-            (SchlafFehler e) => e.text,
-            'text',
-            'Nicht angemeldet',
-          ),
-        ),
-      );
+      int meldungen = 0;
+      state.addListener(() => meldungen++);
+
+      final VerlaufZustand z = await state.verlaufLaden('7t');
+
+      expect(z, isA<VerlaufFehler>());
+      z as VerlaufFehler;
+      expect(z.text, contains('Nicht angemeldet'));
+      expect(z.anmeldungNoetig, isTrue);
       expect(state.anmeldungNoetig, isTrue);
+      expect(meldungen, 1);
     });
 
     test('unbekannter Zeitraum: Fehler des Dienstes', () async {
-      await expectLater(state.verlauf('3w'), throwsA(isA<SchlafFehler>()));
+      final VerlaufZustand z = await state.verlaufLaden('3w');
+
+      expect((z as VerlaufFehler).text, contains('Unbekannter Zeitraum'));
+      expect(state.anmeldungNoetig, isFalse);
+    });
+
+    test('ohne Verbindung: der letzte Stand dieses Zeitraums', () async {
+      await state.verlaufLaden('7t');
+      final DateTime geladen = uhr.jetzt;
+      uhr.jetzt = dez(3, 9);
+      server.erreichbar = false;
+
+      final VerlaufZustand z = await state.verlaufLaden('7t');
+
+      expect(z, isA<VerlaufDaten>());
+      expect((z as VerlaufDaten).stand, geladen);
+      expect(z.verlauf.app, 'schlaf');
+
+      final VerlaufZustand anderer = await state.verlaufLaden('30t');
+      expect((anderer as VerlaufFehler).text, startsWith('Keine Verbindung.'));
+    });
+
+    test('jede Verbindung hat ihren eigenen Stand', () async {
+      await state.verlaufLaden('7t');
+      await einstellungen.setzeBasisUrl(
+        Anmeldeart.apiKey,
+        'https://anderer.invalid/schlaf-tracker/api.php',
+      );
+      await state.bereit;
+      server.erreichbar = false;
+
+      final VerlaufZustand z = await state.verlaufLaden('7t');
+
+      expect((z as VerlaufFehler).text, startsWith('Keine Verbindung.'));
+
+      // Zurück zur ersten Verbindung: Ihr Stand ist noch da.
+      await einstellungen.setzeBasisUrl(Anmeldeart.apiKey, adresse);
+      await state.bereit;
+      expect(await state.verlaufLaden('7t'), isA<VerlaufDaten>());
+    });
+
+    test('mit Warteschlange: gekappte Verbindung zeigt den Stand', () async {
+      state.dispose();
+      state = mitWarteschlange();
+      await state.verlaufLaden('6m');
+      server.erreichbar = false;
+
+      final VerlaufZustand z = await state.verlaufLaden('6m');
+
+      expect((z as VerlaufDaten).stand, uhr.jetzt);
+      expect(state.offline, isTrue);
     });
   });
 
