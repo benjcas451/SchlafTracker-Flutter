@@ -68,10 +68,12 @@ flutter:
   uses-material-design: true
 
   # Liniensymbole aus dem Design Guide „Minze & Honig“ (native/icons/svg),
-  # dazu die Lizenz der Schrift.
+  # die Lizenz der Schrift und erfundene Beispielantworten für den Verlauf im
+  # lokalen Modus (erzeugt von tool/verlauf_beispiele.dart).
   assets:
     - assets/icons/
     - assets/fonts/OFL.txt
+    - assets/verlauf/
 
   # Figtree (SIL OFL), nur die Schnitte 400, 500 und 600.
   fonts:

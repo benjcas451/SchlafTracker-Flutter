@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Markenfarbe des App-Symbols; der Hintergrund des Symbols selbst ist der
+         Verlauf in drawable/ic_launcher_background.xml. -->
+    <color name="ic_launcher_background">#40B5A4</color>
+</resources>
