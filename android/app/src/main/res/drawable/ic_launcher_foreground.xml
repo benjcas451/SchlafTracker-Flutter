@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Vordergrund des App-Symbols: Mond mit „z“ (Symbol „sleep“ aus dem Design Guide) in Weiß,
+     der Mond gefüllt. Quelle und Maße: tool/app-symbol.svg. Das Motiv bleibt im sicheren
+     Kreis von 66 dp Durchmesser. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+  <group
+      android:translateX="24.574"
+      android:translateY="23.941"
+      android:scaleX="2.53125"
+      android:scaleY="2.53125">
+    <path
+        android:pathData="M15.5 16A6.5 6.5 0 0 1 7 7.5a6.5 6.5 0 1 0 8.5 8.5Z"
+        android:fillColor="#FFFFFFFF"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="1.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+    <path
+        android:pathData="M15 4h5l-5 6h5"
+        android:fillColor="#00000000"
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"/>
+  </group>
+</vector>

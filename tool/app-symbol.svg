@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  App-Symbol des Schläfchen-Trackers, Quelle für alle Größen.
+
+  Motiv: das Symbol „sleep“ aus dem Design Guide „Minze & Honig“ (Mond mit „z“,
+  native/icons/svg/sleep.svg, 24er-Raster) in Weiß; der Mond gefüllt, das „z“
+  etwas kräftiger. Hintergrund: der Farbverlauf der Familie wie bei den
+  Schwester-Apps.
+
+  Daraus entstehen:
+  - iOS: ios/Runner/Assets.xcassets/AppIcon.appiconset/ (PNG ohne Transparenz)
+  - Android: res/mipmap-*/ic_launcher.png (Rückfall, abgerundetes Quadrat)
+  - Android, adaptives Symbol: dieselben Formen als Vektor in res/drawable/
+    (ic_launcher_background, ic_launcher_foreground, ic_launcher_monochrome).
+    Die 1024 Punkte hier entsprechen dort den mittleren 72 von 108 dp, also
+    Maßstab 36 * 72 / 1024 und Versatz 18 + Versatz * 72 / 1024.
+
+  Wer das Motiv ändert, zieht die drei Vektor-Dateien von Hand nach und
+  rendert die PNG-Dateien neu (zum Beispiel mit einem Browser ohne Fenster).
+-->
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="verlauf" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5BD3BD"/>
+      <stop offset="0.5" stop-color="#40B5A4"/>
+      <stop offset="1" stop-color="#128F7F"/>
+    </linearGradient>
+  </defs>
+  <rect width="1024" height="1024" fill="url(#verlauf)"/>
+  <g transform="translate(93.5 84.5) scale(36)" fill="none" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M15.5 16A6.5 6.5 0 0 1 7 7.5a6.5 6.5 0 1 0 8.5 8.5Z" fill="#FFFFFF" stroke-width="1.5"/>
+    <path d="M15 4h5l-5 6h5" stroke-width="2"/>
+  </g>
+</svg>
