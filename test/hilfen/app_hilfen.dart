@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:provider/provider.dart';
+import 'package:provider/single_child_widget.dart';
 import 'package:schlaf/app.dart';
 import 'package:schlaf/models/eintrag.dart';
 import 'package:schlaf/screens/app_uhr.dart';
@@ -21,6 +23,7 @@ import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'fake_dienst.dart';
 import 'test_speicher.dart';
+import 'widget_hilfen.dart';
 
 /// Erfundene Adresse für Tests; `.invalid` gibt es nicht.
 const String testAdresse = 'https://test.invalid/schlaf-tracker/api.php';
@@ -153,6 +156,22 @@ class TestApp {
     state: state,
     dateien: dateien,
     uhr: AppUhr(uhr.call),
+  );
+
+  /// Eine einzelne Seite mit allem, was die App bereitstellt (Einstellungen,
+  /// Zustand, Dateidialoge, Uhr), für Tests ohne Startseite.
+  Widget seite(
+    Widget home, {
+    Brightness modus = Brightness.light,
+    double schrift = 1,
+  }) => MultiProvider(
+    providers: <SingleChildWidget>[
+      ChangeNotifierProvider<AppSettings>.value(value: einstellungen),
+      ChangeNotifierProvider<AppState>.value(value: state),
+      Provider<DateiDienst>.value(value: dateien),
+      Provider<AppUhr>.value(value: AppUhr(uhr.call)),
+    ],
+    child: mhRahmen(home, modus: modus, schrift: schrift),
   );
 
   /// Startet die App und lädt den Stand.
