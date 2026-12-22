@@ -311,28 +311,62 @@ void main() {
       );
     });
 
-    test('401 mit Text des Servers', () async {
-      server.antworten = (_) => const Antwort.fehler(401, 'Nicht angemeldet');
+    test(
+      '401 „Unauthorized“ wird deutsch erklärt statt wörtlich gezeigt',
+      () async {
+        server.antworten = (_) => const Antwort.fehler(401, 'Unauthorized');
 
-      await expectLater(
-        api.status(),
-        throwsA(
-          isA<SchlafFehler>()
-              .having((SchlafFehler e) => e.status, 'status', 401)
-              .having((SchlafFehler e) => e.text, 'text', 'Nicht angemeldet')
-              .having(
-                (SchlafFehler e) => e.anmeldungNoetig,
-                'anmeldungNoetig',
-                isTrue,
-              )
-              .having(
-                (SchlafFehler e) => e.istAblehnung,
-                'istAblehnung',
-                false,
-              ),
-        ),
-      );
-    });
+        await expectLater(
+          api.status(),
+          throwsA(
+            isA<SchlafFehler>()
+                .having((SchlafFehler e) => e.status, 'status', 401)
+                .having(
+                  (SchlafFehler e) => e.text,
+                  'text',
+                  allOf(
+                    contains('Die Anmeldung wurde abgelehnt'),
+                    contains('Einstellungen'),
+                    isNot(contains('Unauthorized')),
+                  ),
+                ),
+          ),
+        );
+      },
+    );
+
+    test(
+      '401 mit eigenem Text des Servers: Erklärung und Servertext',
+      () async {
+        server.antworten = (_) => const Antwort.fehler(401, 'Nicht angemeldet');
+
+        await expectLater(
+          api.status(),
+          throwsA(
+            isA<SchlafFehler>()
+                .having((SchlafFehler e) => e.status, 'status', 401)
+                .having(
+                  (SchlafFehler e) => e.text,
+                  'text',
+                  allOf(
+                    contains('Die Anmeldung wurde abgelehnt'),
+                    contains('Nicht angemeldet'),
+                  ),
+                )
+                .having(
+                  (SchlafFehler e) => e.anmeldungNoetig,
+                  'anmeldungNoetig',
+                  isTrue,
+                )
+                .having(
+                  (SchlafFehler e) => e.istAblehnung,
+                  'istAblehnung',
+                  false,
+                ),
+          ),
+        );
+      },
+    );
 
     test('401 ohne JSON bekommt einen eigenen Text', () async {
       server.antworten = (_) => const Antwort(401, '');

@@ -306,10 +306,20 @@ class ApiService implements SchlafService {
       );
     }
     if (status == 401 || status == 403) {
+      // Der Server antwortet hier nur mit dem englischen Wort „Unauthorized“.
+      // Die App erklärt deshalb selbst, was zu tun ist, und hängt einen
+      // anderen Text des Servers an, wenn er einen mitschickt.
+      const String erklaerung =
+          'Bitte Schlüssel oder Zertifikat in den Einstellungen prüfen.';
+      final bool nichtssagend =
+          vomServer == null ||
+          vomServer.toLowerCase() == 'unauthorized' ||
+          vomServer.toLowerCase() == 'forbidden';
       throw SchlafFehler(
-        vomServer ??
-            'Die Anmeldung wurde abgelehnt ($status). Bitte Schlüssel oder '
-                'Zertifikat in den Einstellungen prüfen.',
+        nichtssagend
+            ? 'Die Anmeldung wurde abgelehnt ($status). $erklaerung'
+            : 'Die Anmeldung wurde abgelehnt ($status): $vomServer '
+                  '$erklaerung',
         status,
       );
     }
