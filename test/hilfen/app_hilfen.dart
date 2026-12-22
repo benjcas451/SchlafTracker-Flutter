@@ -102,12 +102,13 @@ class TestApp {
     bool lokal = false,
     bool warteschlange = false,
     Directory? zertifikatOrdner,
+    TestSpeicher? geheim,
   }) async {
     SharedPreferences.setMockInitialValues(<String, Object>{});
     final SharedPreferences prefs = await SharedPreferences.getInstance();
     final AppSettings einstellungen = await AppSettings.laden(
       prefs: prefs,
-      geheim: TestSpeicher(),
+      geheim: geheim ?? TestSpeicher(),
       certSource: CertSource(
         ordner: () async =>
             zertifikatOrdner ?? Directory('/nicht/vorhanden/schlaf-test'),
@@ -189,8 +190,41 @@ class TestApp {
     await tester.pump(const Duration(milliseconds: 400));
   }
 
-  /// Tippt und wartet auf das Ergebnis.
+  /// Wartet auf etwas, das echte Zeit braucht (Dateien des Zertifikats):
+  /// lässt die echte Uhr kurz laufen und zeichnet neu, bis [fertig] zutrifft.
+  Future<void> warteAuf(WidgetTester tester, bool Function() fertig) async {
+    for (int i = 0; i < 200 && !fertig(); i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump();
+    }
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(fertig(), isTrue, reason: 'nicht rechtzeitig fertig geworden');
+  }
+
+  /// Lässt die echte Uhr kurz laufen, ohne auf etwas Bestimmtes zu warten
+  /// (der Stand des Zertifikats steht vielleicht außerhalb des Bildes).
+  Future<void> echteZeit(WidgetTester tester) async {
+    for (int i = 0; i < 10; i++) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 5)),
+      );
+      await tester.pump();
+    }
+  }
+
+  /// Tippt und wartet auf das Ergebnis. Liegt das Ziel weiter unten in einer
+  /// Liste und ist noch nicht gebaut, wird dorthin gescrollt.
   Future<void> tippe(WidgetTester tester, Finder ziel) async {
+    if (ziel.evaluate().isEmpty) {
+      await tester.scrollUntilVisible(
+        ziel,
+        300,
+        scrollable: find.byType(Scrollable).first,
+        maxScrolls: 100,
+      );
+    }
     await tester.ensureVisible(ziel);
     await tester.pump();
     await tester.tap(ziel);
@@ -235,6 +269,8 @@ void testApp(
   DateTime? jetzt,
   bool lokal = false,
   bool warteschlange = false,
+  Directory? zertifikatOrdner,
+  TestSpeicher? geheim,
   Size flaeche = const Size(400, 1800),
 }) {
   testWidgets(beschreibung, (WidgetTester tester) async {
@@ -247,6 +283,8 @@ void testApp(
       jetzt: jetzt,
       lokal: lokal,
       warteschlange: warteschlange,
+      zertifikatOrdner: zertifikatOrdner,
+      geheim: geheim,
     );
     try {
       await ablauf(tester, app);
