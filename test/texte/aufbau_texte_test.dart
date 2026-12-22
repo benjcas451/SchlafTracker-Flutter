@@ -161,6 +161,23 @@ void main() {
       }
     });
 
+    test('unbekannter Zeitraum: Code und Text wie der Server', () {
+      expect(api, contains('400 mit {"error": "Unbekannter Zeitraum"'));
+      expect(api, contains('Ohne "zeitraum" gilt 30t'));
+    });
+
+    test('Anmeldung: so prüft der Server der Entwickler', () {
+      final String anmeldung = aufbauApi
+          .firstWhere((ErklaerAbschnitt a) => a.titel == 'Anmeldung')
+          .text;
+      // Gültiges Client-Zertifikat: kein Key nötig. Sonst immer der Key.
+      expect(anmeldung, contains('gültiges Client-Zertifikat'));
+      expect(anmeldung, contains('In jedem anderen Fall muss der Key stimmen'));
+      expect(anmeldung, contains('401 mit {"error": "Unauthorized"}'));
+      // Die Kopfzeilen von Cloudflare prüft der Server nicht selbst.
+      expect(anmeldung, contains('Die api.php prüft sie nicht'));
+    });
+
     test('nennt Betriebsarten und Anmeldungen wie die Einstellungen', () {
       for (final Betriebsart art in Betriebsart.values) {
         expect(api, contains('"${art.anzeige}"'), reason: art.anzeige);

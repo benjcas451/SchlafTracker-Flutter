@@ -905,8 +905,11 @@ void main() {
       expect(verlauf.diagramm('gruende')!.art, VerlaufArt.kreis);
     });
 
-    test('unbekannter Zeitraum: 400', () async {
-      await expectLater(dienst.verlauf('3w'), abgelehnt(400, anything));
+    test('unbekannter Zeitraum: 400 mit dem Text des Servers', () async {
+      await expectLater(
+        dienst.verlauf('3w'),
+        abgelehnt(400, 'Unbekannter Zeitraum'),
+      );
     });
 
     test('fehlt die Beispieldatei, kommt ein verständlicher Fehler', () async {

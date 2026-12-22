@@ -412,7 +412,8 @@ class LokalService implements SchlafService, LokalSicherung {
   @override
   Future<String> verlauf(String zeitraum) async {
     if (!verlaufZeitraeume.contains(zeitraum)) {
-      throw const SchlafFehler('Unbekannter Zeitraum.', 400);
+      // Derselbe Text wie vom Server (`verlauf_zeitraum_aus_anfrage`).
+      throw const SchlafFehler('Unbekannter Zeitraum', 400);
     }
     try {
       return await _beispielVerlauf(zeitraum);

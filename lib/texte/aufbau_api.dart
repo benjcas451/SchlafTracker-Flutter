@@ -102,7 +102,7 @@ const String _aufrufe = r'''• GET <Basis-URL>?action=status
   Antwort: {"ok": true, "removed": 12}. Gibt es den Eintrag nicht, kommt 404.
 
 • GET <Basis-URL>?action=verlauf&zeitraum=7t
-  Liefert die fertig gerechneten Diagramme für die Ansicht "Verlauf". Zeiträume: 7t, 30t, 6m, 1j. Bei einem anderen Wert kommt 400.
+  Liefert die fertig gerechneten Diagramme für die Ansicht "Verlauf". Zeiträume: 7t, 30t, 6m, 1j. Ohne "zeitraum" gilt 30t. Bei einem anderen Wert kommt 400 mit {"error": "Unbekannter Zeitraum", "erlaubt": ["7t", "30t", "6m", "1j"]}.
   Der Aufbau der Antwort steht weiter unten. Fehlt dieser Aufruf auf dem Server, zeigt nur die Ansicht "Verlauf" eine Fehlermeldung, alles andere funktioniert.''';
 
 const String _weitere = r'''Die App nutzt ihn nicht. Er ist praktisch für andere Programme, etwa eine Haussteuerung.
@@ -139,7 +139,8 @@ Der Server der Entwickler liefert für den Schläfchen-Tracker: Balken "Schlaf p
 
 "Schlaf pro Tag" teilt jeden Schlaf an Mitternacht auf die Kalendertage. Die übrigen Auswertungen ordnen einen Schlaf dem Tag seines Beginns zu, bei Beginn vor 06:00 dem Vortag. So bleibt eine Nacht beisammen.''';
 
-const String _anmeldung = r'''• Die App sendet den Header "X-API-Key: <Key>" bei jeder Anmeldung mit, sobald ein Key eingetragen ist.
+const String _anmeldung = r'''• Die App sendet den Header "X-API-Key: <Key>" bei jeder der drei Anmeldungen mit, sobald ein Key eingetragen ist.
+• So prüft der Server der Entwickler: Hat der Webserver ein gültiges Client-Zertifikat gesehen, ist kein Key nötig. In jedem anderen Fall muss der Key stimmen. Sonst kommt 401 mit {"error": "Unauthorized"}.
 • "API - API-Key": Der Key ist der einzige Schutz. Deshalb nimmt die App nur Adressen mit https:// an.
-• "API - mTLS (optional +API-Key)": zusätzlich ein Client-Zertifikat. In den Einstellungen wählt man die Dateien client.crt und client.key aus (PEM, der Schlüssel ohne Passwort). Die App übernimmt sie in ihren eigenen Speicher. Das Zertifikat prüft der Webserver, nicht die api.php. Der Server der Entwickler verlangt bei gültigem Zertifikat keinen Key mehr.
-• "Cloudflare Access Header": zusätzlich die Header "CF-Access-Client-Id: <ID>" und "CF-Access-Client-Secret: <Secret>" eines Service-Tokens. Cloudflare prüft sie, bevor die Anfrage den Server erreicht. Den Key verlangt der Server der Entwickler hier weiterhin.''';
+• "API - mTLS (optional +API-Key)": zusätzlich ein Client-Zertifikat. In den Einstellungen wählt man die Dateien client.crt und client.key aus (PEM, der Schlüssel ohne Passwort). Die App übernimmt sie in ihren eigenen Speicher. Das Zertifikat prüft der Webserver, nicht die api.php. Er sagt ihr nur, ob es gültig war.
+• "Cloudflare Access Header": zusätzlich die Header "CF-Access-Client-Id: <ID>" und "CF-Access-Client-Secret: <Secret>" eines Service-Tokens. Cloudflare prüft sie, bevor die Anfrage den Server erreicht. Die api.php prüft sie nicht. Der Key bleibt hier deshalb nötig.''';
