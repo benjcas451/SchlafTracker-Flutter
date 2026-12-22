@@ -43,6 +43,17 @@ void main() {
   });
 
   group('Anzeige wie auf der Webseite', () {
+    test('Datum mit Uhrzeit, im Winter und im Sommer', () {
+      expect(
+        berlinDatumUhrzeit(DateTime.utc(2026, 12, 2, 14)),
+        '02.12.2026, 15:00',
+      );
+      expect(
+        berlinDatumUhrzeit(DateTime.utc(2026, 6, 30, 22, 5)),
+        '01.07.2026, 00:05',
+      );
+    });
+
     test('Tag kurz: Wochentag und Datum', () {
       expect(berlinTagKurz(DateTime.utc(2026, 12, 21, 19, 14)), 'Mo., 21.12.');
       // 23:30 UTC ist in Berlin schon der nächste Tag.

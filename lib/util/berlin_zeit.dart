@@ -169,6 +169,13 @@ String berlinTagMonat(DateTime zeitpunkt) {
   return '${_zwei(ort.day)}.${_zwei(ort.month)}.';
 }
 
+/// `TT.MM.JJJJ, HH:MM` in Berliner Zeit, zum Beispiel für „Stand: …“.
+String berlinDatumUhrzeit(DateTime zeitpunkt) {
+  final DateTime ort = nachBerlin(zeitpunkt);
+  return '${_zwei(ort.day)}.${_zwei(ort.month)}.${ort.year}, '
+      '${_zwei(ort.hour)}:${_zwei(ort.minute)}';
+}
+
 const List<String> _wochentage = <String>[
   'Mo',
   'Di',

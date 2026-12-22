@@ -134,9 +134,15 @@ class FakeDienst implements SchlafService {
   @override
   Future<void> delete(int id) => _aufruf('delete $id', () => server.delete(id));
 
+  /// Gesetzt: Das antwortet der Server auf `verlauf`, statt der kleinen
+  /// Beispieldatei (die echtes Lesen von der Platte braucht).
+  Future<String> Function(String zeitraum)? verlaufAntwort;
+
   @override
-  Future<String> verlauf(String zeitraum) =>
-      _aufruf('verlauf $zeitraum', () => server.verlauf(zeitraum));
+  Future<String> verlauf(String zeitraum) => _aufruf(
+    'verlauf $zeitraum',
+    () => verlaufAntwort?.call(zeitraum) ?? server.verlauf(zeitraum),
+  );
 
   /// Wurde [dispose] aufgerufen? Der Bestand bleibt dabei erhalten; Tests
   /// schließen ihn selbst mit `server.schliessen()`.

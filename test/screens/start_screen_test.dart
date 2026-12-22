@@ -758,6 +758,11 @@ void main() {
       await app.starten(tester);
 
       await app.tippe(tester, find.text('Verlauf'));
+      // Die Beispieldatei wird wirklich von der Platte gelesen.
+      await app.warteAuf(
+        tester,
+        () => find.textContaining('Beispieldaten').evaluate().isNotEmpty,
+      );
 
       expect(find.textContaining('Beispieldaten'), findsOneWidget);
     }, lokal: true);
@@ -766,9 +771,12 @@ void main() {
       WidgetTester tester,
       TestApp app,
     ) async {
+      app.server.verlaufAntwort = (String zeitraum) async =>
+          '{"version": 1, "zeitraum": "$zeitraum", "diagramme": []}';
       await app.starten(tester);
       await app.tippe(tester, find.text('Verlauf'));
-      final int aufrufe = app.server.aufrufe.length;
+      final List<String> vorher = List<String>.of(app.server.aufrufe);
+      expect(vorher.last, 'verlauf 30t');
       expect(
         tester.widget<VerlaufScreen>(find.byType(VerlaufScreen)).neuLaden,
         0,
@@ -780,7 +788,8 @@ void main() {
         tester.widget<VerlaufScreen>(find.byType(VerlaufScreen)).neuLaden,
         1,
       );
-      expect(app.server.aufrufe, hasLength(aufrufe));
+      // Nur der Verlauf wird neu geholt, nicht Stand und Liste.
+      expect(app.server.aufrufe, <String>[...vorher, 'verlauf 30t']);
     });
   });
 
