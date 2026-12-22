@@ -141,6 +141,8 @@ ThemeData mhTheme(Brightness modus) {
     canvasColor: f.bg,
     dividerColor: f.border,
     splashFactory: InkRipple.splashFactory,
+    // Symbole ohne eigene Farbe stehen in Textfarbe.
+    iconTheme: IconThemeData(color: f.text, size: Mh.symbol),
     dividerTheme: DividerThemeData(
       color: f.border,
       thickness: Mh.linie,
