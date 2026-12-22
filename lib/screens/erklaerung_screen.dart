@@ -87,8 +87,9 @@ class ErklaerungScreen extends StatelessWidget {
   }
 }
 
-/// Beispiel oder Befehl: feste Breite auf leicht abgesetztem Grund. Lange
-/// Zeilen brechen um, damit nichts abgeschnitten wird.
+/// Beispiel oder Befehl: feste Breite auf leicht abgesetztem Grund. Die
+/// Zeilen brechen nicht um, damit Spalten untereinander bleiben; was nicht
+/// passt, lässt sich zur Seite schieben.
 class _Code extends StatelessWidget {
   const _Code(this.text);
 
@@ -103,9 +104,14 @@ class _Code extends StatelessWidget {
         border: Border.all(color: f.border),
         borderRadius: BorderRadius.circular(Mh.radiusMd),
       ),
-      child: Padding(
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
         padding: const EdgeInsets.all(Mh.abstand3),
-        child: Text(text, style: MhTypo.mono.copyWith(color: f.text)),
+        child: Text(
+          text,
+          softWrap: false,
+          style: MhTypo.mono.copyWith(color: f.text),
+        ),
       ),
     );
   }

@@ -81,22 +81,30 @@ class MhSymbol extends StatelessWidget {
   });
 
   final String name;
+
+  /// Größe bei normaler Schrift. Mit größerer Schrift wächst das Symbol mit,
+  /// höchstens auf das 1,5-Fache (wie in den Schwester-Apps).
   final double groesse;
   final Color? farbe;
   final String? beschreibung;
 
+  static const double _groessterFaktor = 1.5;
+
   @override
   Widget build(BuildContext context) {
     final Color ton = farbe ?? IconTheme.of(context).color ?? context.mh.text;
+    final double mass =
+        groesse *
+        MediaQuery.textScalerOf(context).scale(1).clamp(1, _groessterFaktor);
     return SvgPicture.asset(
       MhSymbole.pfad(name),
-      width: groesse,
-      height: groesse,
+      width: mass,
+      height: mass,
       colorFilter: ColorFilter.mode(ton, BlendMode.srcIn),
       semanticsLabel: beschreibung,
       excludeFromSemantics: beschreibung == null,
       // Bis das Symbol geladen ist, bleibt sein Platz frei.
-      placeholderBuilder: (_) => SizedBox.square(dimension: groesse),
+      placeholderBuilder: (_) => SizedBox.square(dimension: mass),
     );
   }
 }

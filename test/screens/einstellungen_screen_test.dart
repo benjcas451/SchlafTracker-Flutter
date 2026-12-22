@@ -700,13 +700,27 @@ void main() {
         400,
         scrollable: liste.first,
       );
+      final Finder befehl = find.textContaining(
+        'CREATE TABLE schlaf_entries (',
+      );
       await tester.scrollUntilVisible(
-        find.textContaining('CREATE TABLE schlaf_entries ('),
+        befehl,
         400,
         scrollable: liste.first,
         maxScrolls: 200,
       );
       expect(tester.takeException(), isNull);
+
+      // Der Befehl bricht nicht um (die Spalten bleiben untereinander),
+      // sondern lässt sich zur Seite schieben.
+      final Text text = tester.widget<Text>(befehl);
+      expect(text.softWrap, isFalse);
+      expect(text.style!.fontFamily, 'monospace');
+      expect(text.style!.fontFamilyFallback, contains('Menlo'));
+      final SingleChildScrollView quer = tester.widget<SingleChildScrollView>(
+        find.ancestor(of: befehl, matching: find.byType(SingleChildScrollView)),
+      );
+      expect(quer.scrollDirection, Axis.horizontal);
     });
 
     for (final double schrift in <double>[1, 2]) {

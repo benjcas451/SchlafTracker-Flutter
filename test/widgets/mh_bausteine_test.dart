@@ -87,6 +87,28 @@ void main() {
       expect(find.bySemanticsLabel('Achtung'), findsOneWidget);
     });
 
+    testWidgets(
+      'Symbole wachsen mit der Schrift, höchstens auf das 1,5-Fache',
+      (WidgetTester tester) async {
+        Future<double> breite(double schrift) async {
+          await tester.pumpWidget(
+            mhSeite(const <Widget>[
+              Align(
+                alignment: Alignment.centerLeft,
+                child: MhSymbol(MhSymbole.plus),
+              ),
+            ], schrift: schrift),
+          );
+          return tester.getSize(find.byType(SvgPicture)).width;
+        }
+
+        expect(await breite(1), 20);
+        expect(await breite(1.3), closeTo(26, 0.01));
+        expect(await breite(2), 30);
+        expect(await breite(0.8), 20, reason: 'nie kleiner als das Maß');
+      },
+    );
+
     testWidgets('Symbol-Knopf: Beschreibung, 48er Tippfläche, Tipp', (
       WidgetTester tester,
     ) async {

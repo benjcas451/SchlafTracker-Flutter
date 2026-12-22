@@ -295,7 +295,9 @@ class _ZustandBlock extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: dauer == null
+                ? CrossAxisAlignment.center
+                : CrossAxisAlignment.start,
             children: <Widget>[
               // Kleines Signal für den Zustand: Schlaf-Symbol auf Minze,
               // wach die Sonne auf Honig. Der Text daneben sagt dasselbe.

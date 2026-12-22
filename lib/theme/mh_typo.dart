@@ -119,7 +119,9 @@ abstract final class MhTypo {
 
   /// Erklärtexte mit Beispielen und Befehlen: Schrift fester Breite.
   static const TextStyle mono = TextStyle(
+    // Android kennt „monospace“, iOS nimmt Menlo.
     fontFamily: 'monospace',
+    fontFamilyFallback: <String>['Menlo', 'Consolas', 'Courier'],
     fontWeight: normal,
     fontSize: 13,
     height: 1.5,
