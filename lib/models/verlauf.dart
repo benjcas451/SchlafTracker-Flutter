@@ -7,10 +7,14 @@ import 'dart:convert';
 
 String _text(Object? roh) => roh is String ? roh : '';
 
+/// Zahl oder Zahl als Text; alles andere (auch „unendlich“) ist kein Wert.
 double? _kommazahl(Object? roh) {
-  if (roh is num) return roh.toDouble();
-  if (roh is String) return double.tryParse(roh.trim().replaceAll(',', '.'));
-  return null;
+  final double? zahl = switch (roh) {
+    final num n => n.toDouble(),
+    final String s => double.tryParse(s.trim().replaceAll(',', '.')),
+    _ => null,
+  };
+  return zahl != null && zahl.isFinite ? zahl : null;
 }
 
 List<Map<String, dynamic>> _objekte(Object? roh) => <Map<String, dynamic>>[
@@ -18,6 +22,16 @@ List<Map<String, dynamic>> _objekte(Object? roh) => <Map<String, dynamic>>[
     for (final Object? e in roh)
       if (e is Map) e.cast<String, dynamic>(),
 ];
+
+/// Die Antwort trägt eine andere `version` als die, die diese App versteht
+/// (meist eine neuere): Die Oberfläche bittet dann um ein Update der App.
+class VerlaufVersionFehler extends FormatException {
+  const VerlaufVersionFehler(this.version)
+    : super('Verlauf in unbekannter Version');
+
+  /// Was in `version` stand.
+  final Object? version;
+}
 
 /// Die erlaubten Zeiträume des Schläfchen-Trackers.
 const List<String> verlaufZeitraeume = <String>['7t', '30t', '6m', '1j'];
@@ -95,12 +109,14 @@ class VerlaufReihe {
     required this.farbe,
     required this.werte,
     required this.hervorheben,
+    required this.hervorhebenName,
     required this.punkte,
   });
 
   factory VerlaufReihe.fromJson(Map<String, dynamic> json) {
     final Object? werte = json['werte'];
     final Object? hervorheben = json['hervorheben'];
+    final String hervorhebenName = _text(json['hervorheben_name']);
     return VerlaufReihe(
       id: _text(json['id']),
       name: _text(json['name']),
@@ -112,6 +128,7 @@ class VerlaufReihe {
       hervorheben: hervorheben is List
           ? <bool>[for (final Object? h in hervorheben) h == true]
           : null,
+      hervorhebenName: hervorhebenName.isEmpty ? null : hervorhebenName,
       punkte: <VerlaufPunkt>[
         for (final Map<String, dynamic> p in _objekte(json['punkte']))
           if (_kommazahl(p['w']) != null && _text(p['t']).isNotEmpty)
@@ -131,6 +148,10 @@ class VerlaufReihe {
 
   /// Optional, gleich lang wie [werte].
   final List<bool>? hervorheben;
+
+  /// Optional: wofür die Hervorhebung steht („Ziel erreicht“), für die
+  /// Legende.
+  final String? hervorhebenName;
 
   /// Nur bei zeitgetreuen Kurven.
   final List<VerlaufPunkt> punkte;
@@ -194,13 +215,16 @@ class VerlaufDiagramm {
           ? VerlaufLinie(wert: linienWert, name: _text(linie['name']))
           : null,
       segmente: <VerlaufSegment>[
+        // Segmente ohne Wert fehlen laut Vertrag; kommt doch eines, zählt
+        // es nicht mit.
         for (final Map<String, dynamic> s in _objekte(json['segmente']))
-          VerlaufSegment(
-            id: _text(s['id']),
-            name: _text(s['name']),
-            farbe: _text(s['farbe']),
-            wert: _kommazahl(s['wert']) ?? 0,
-          ),
+          if (_kommazahl(s['wert']) case final double wert when wert > 0)
+            VerlaufSegment(
+              id: _text(s['id']),
+              name: _text(s['name']),
+              farbe: _text(s['farbe']),
+              wert: wert,
+            ),
       ],
     );
   }
@@ -208,6 +232,10 @@ class VerlaufDiagramm {
   /// Beim Schlaf: `schlaf`, `unterbrechungen`, `laengster`, `gruende`.
   final String id;
   final VerlaufArt art;
+
+  /// Eine Art, die diese App zeichnen kann. Andere werden übersprungen.
+  bool get bekannt => art != VerlaufArt.unbekannt;
+
   final String titel;
   final String einheit;
 
@@ -238,11 +266,12 @@ class Verlauf {
     required this.diagramme,
   });
 
-  /// Wirft [FormatException], wenn die Version nicht 1 ist.
+  /// Wirft [VerlaufVersionFehler] (eine [FormatException]), wenn die Version
+  /// nicht 1 ist.
   factory Verlauf.fromJson(Map<String, dynamic> json) {
     final Object? version = json['version'];
     if (version != null && version != 1) {
-      throw FormatException('Verlauf in unbekannter Version $version');
+      throw VerlaufVersionFehler(version);
     }
     return Verlauf(
       version: 1,

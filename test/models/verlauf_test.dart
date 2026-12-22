@@ -104,10 +104,56 @@ void main() {
     expect(d.segmente.last.farbe, 'data-2');
   });
 
+  test('Kreis: Segmente ohne Wert fehlen', () {
+    final VerlaufDiagramm d = Verlauf.ausText(
+      '{"version": 1, "diagramme": [{"id": "k", "art": "kreis", "segmente": ['
+      '{"id": "a", "name": "A", "farbe": "data-1", "wert": 3}, '
+      '{"id": "b", "name": "B", "farbe": "data-2", "wert": 0}, '
+      '{"id": "c", "name": "C", "farbe": "data-3", "wert": -2}, '
+      '{"id": "d", "name": "D", "farbe": "data-4"}]}]}',
+    ).diagramme.single;
+    expect(d.segmente.map((VerlaufSegment s) => s.id), <String>['a']);
+  });
+
+  test('Werte, die keine Zahl sind, sind Lücken', () {
+    final VerlaufDiagramm d = Verlauf.ausText(
+      '{"version": 1, "diagramme": [{"id": "x", "art": "kurve", "reihen": ['
+      '{"id": "a", "werte": [1, "2,5", "NaN", "Infinity", true, {}, null]}]}]}',
+    ).diagramme.single;
+    expect(d.reihen.single.werte, <double?>[
+      1,
+      2.5,
+      null,
+      null,
+      null,
+      null,
+      null,
+    ]);
+  });
+
+  test('Name der Hervorhebung für die Legende', () {
+    final VerlaufDiagramm d = Verlauf.ausText(
+      '{"version": 1, "diagramme": [{"id": "ml", "art": "balken", "reihen": ['
+      '{"id": "a", "name": "Menge", "farbe": "data-1", "werte": [1, 2], '
+      '"hervorheben": [true, false], "hervorheben_name": "Ziel erreicht"}, '
+      '{"id": "b", "name": "B", "farbe": "data-2", "werte": [1, 2], '
+      '"hervorheben_name": null}]}]}',
+    ).diagramme.single;
+    expect(d.reihen[0].hervorhebenName, 'Ziel erreicht');
+    expect(d.reihen[1].hervorhebenName, isNull);
+  });
+
   test('unbekannte Diagrammart bleibt lesbar (Vertrag wächst nur additiv)', () {
     final Verlauf v = Verlauf.ausText(beispielVerlauf);
     expect(v.diagramme, hasLength(5));
     expect(v.diagramm('neu')!.art, VerlaufArt.unbekannt);
+    expect(v.diagramme.map((VerlaufDiagramm d) => d.bekannt), <bool>[
+      true,
+      true,
+      true,
+      true,
+      false,
+    ]);
     expect(v.diagramm('gibt-es-nicht'), isNull);
   });
 
@@ -141,6 +187,23 @@ void main() {
     expect(
       () => Verlauf.ausText('{"version": 2, "diagramme": []}'),
       throwsFormatException,
+    );
+  });
+
+  test('neuere Version ist von unlesbar unterscheidbar', () {
+    expect(
+      () => Verlauf.ausText('{"version": 2, "diagramme": []}'),
+      throwsA(
+        isA<VerlaufVersionFehler>().having(
+          (VerlaufVersionFehler e) => e.version,
+          'version',
+          2,
+        ),
+      ),
+    );
+    expect(
+      () => Verlauf.ausText('<html>'),
+      throwsA(isNot(isA<VerlaufVersionFehler>())),
     );
   });
 }
