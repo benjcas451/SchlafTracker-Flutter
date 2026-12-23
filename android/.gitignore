@@ -12,3 +12,8 @@ GeneratedPluginRegistrant.java
 key.properties
 **/*.keystore
 **/*.jks
+
+# VS Code settings
+.vscode/
+!.vscode/settings.json
+!.vscode/launch.json
