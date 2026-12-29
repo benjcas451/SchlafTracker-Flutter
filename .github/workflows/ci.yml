@@ -142,10 +142,12 @@ jobs:
       - name: Anfragen der Uhr nachstellen
         run: tool/uhr_probe.sh apk/app-debug.apk
 
-  ios:
-    name: iOS-Build (unsigniert) und Tests im Simulator
+  # Alles von Apple in einem Lauf: Runner mit macOS sind knapp, und ein
+  # zweiter Lauf, der zu lange auf einen wartet, wird von GitHub verworfen.
+  apple:
+    name: Apple Watch, iOS-Build (unsigniert) und Tests im Simulator
     runs-on: macos-latest
-    timeout-minutes: 60
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
@@ -159,6 +161,89 @@ jobs:
           xcodebuild -version
           flutter --version
           flutter pub get
+
+      - name: Simulator der Uhr wählen
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          waehlen() {
+            xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          geraete = json.load(sys.stdin)["devices"]
+          def version(laufzeit):
+              return [int(z) for z in re.findall(r"\d+", laufzeit.split("watchOS-")[-1])]
+          for laufzeit in sorted((l for l in geraete if "watchOS-" in l), key=version, reverse=True):
+              for geraet in geraete[laufzeit]:
+                  if "Apple Watch" in geraet["name"]:
+                      print(geraet["udid"]); print(geraet["name"], laufzeit, file=sys.stderr); sys.exit(0)
+          sys.exit(1)
+          '
+          }
+          # Fehlt dem Runner die Laufzeit für watchOS, lädt Xcode sie nach.
+          udid=$(waehlen) || { xcodebuild -downloadPlatform watchOS; udid=$(waehlen); }
+          echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
+
+      # Die Uhr-App ist reines SwiftUI. Unit-Tests des Targets
+      # SchlafWatchTests im watchOS-Simulator; ein Lauf ohne ausgeführte Tests
+      # gilt als Fehler, sonst fiele nicht auf, wenn das Target aus dem
+      # Schema fällt.
+      - name: Apple Watch (Tests)
+        run: |
+          set -euo pipefail
+          xcodebuild test \
+            -project ios/Runner.xcodeproj -scheme SchlafWatch \
+            -destination "id=$SIMULATOR" \
+            -derivedDataPath build/uhr -resultBundlePath uhr.xcresult \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO > uhr-tests.log 2>&1 || {
+              grep -E "error:|failed" uhr-tests.log | sort -u | head -n 80 || true
+              tail -n 60 uhr-tests.log
+              exit 1
+            }
+          grep -E "^Test (Suite|Case) .*(passed|failed)|Executed [0-9]+ tests?" uhr-tests.log
+          grep -Eq "Executed [1-9][0-9]* tests?, with 0 failures" uhr-tests.log
+
+      # BildschirmfotoTests hängt die gezeichneten Ansichten an das Ergebnis.
+      - name: Apple Watch (Bildschirmfotos auspacken)
+        run: |
+          set -euo pipefail
+          xcrun xcresulttool export attachments --path uhr.xcresult --output-path anhang
+          mkdir -p bildschirmfotos
+          python3 - <<'PY'
+          import json, pathlib, shutil
+          for test in json.load(open("anhang/manifest.json")):
+              for anhang in test.get("attachments", []):
+                  name = anhang.get("suggestedHumanReadableName") or anhang["exportedFileName"]
+                  # „watch-wach_0_….png“ wird wieder zu „watch-wach.png“.
+                  kurz = name.split("_0_")[0].removesuffix(".png") + ".png"
+                  shutil.copy(pathlib.Path("anhang") / anhang["exportedFileName"], pathlib.Path("bildschirmfotos") / kurz)
+          PY
+          ls -l bildschirmfotos
+
+      # Dazu die App selbst im Simulator, mit Uhrzeit und Titel. Gelingt das
+      # auf dem Runner nicht, bleiben die Bilder oben.
+      - name: Apple Watch (Fotos im Simulator)
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          app=build/uhr/Build/Products/Debug-watchsimulator/SchlafWatch.app
+          xcrun simctl boot "$SIMULATOR" || true
+          xcrun simctl bootstatus "$SIMULATOR" -b
+          xcrun simctl install "$SIMULATOR" "$app"
+          for lage in wach schlaeft verbindung; do
+            xcrun simctl terminate "$SIMULATOR" org.dwarftsch.schlaf.watchkitapp || true
+            xcrun simctl launch "$SIMULATOR" org.dwarftsch.schlaf.watchkitapp -MhBildschirmfoto "$lage"
+            sleep 8
+            xcrun simctl io "$SIMULATOR" screenshot "bildschirmfotos/simulator-$lage.png"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bildschirmfotos-apple-watch
+          path: bildschirmfotos
+          if-no-files-found: warn
+          retention-days: 14
 
       # Baut auch die Apple-Watch-App (Target SchlafWatch) und bettet sie ein.
       - name: iOS-Build (Release, ohne Signatur)
@@ -210,102 +295,3 @@ jobs:
           grep -E "^Test (Suite|Case) .*(passed|failed)|Executed [0-9]+ tests?" ios-tests.log
           grep -Eq "Test Suite 'UhrZentraleTests' passed" ios-tests.log
           grep -Eq "Executed [1-9][0-9]* tests?, with 0 failures" ios-tests.log
-
-  watch:
-    name: Apple Watch (Tests und Bildschirmfotos)
-    runs-on: macos-latest
-    timeout-minutes: 45
-    steps:
-      - uses: actions/checkout@v4
-
-      # Die Uhr-App ist reines SwiftUI. Das Xcode-Projekt verweist aber auf
-      # das Paket der Flutter-Plugins, das erst `flutter pub get` anlegt.
-      - name: Flutter holen
-        run: |
-          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
-          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
-
-      - name: Pakete laden
-        run: flutter pub get
-
-      - name: Simulator wählen
-        run: |
-          set -euo pipefail
-          xcodebuild -version
-          waehlen() {
-            xcrun simctl list devices available -j | python3 -c '
-          import json, re, sys
-          geraete = json.load(sys.stdin)["devices"]
-          def version(laufzeit):
-              return [int(z) for z in re.findall(r"\d+", laufzeit.split("watchOS-")[-1])]
-          for laufzeit in sorted((l for l in geraete if "watchOS-" in l), key=version, reverse=True):
-              for geraet in geraete[laufzeit]:
-                  if "Apple Watch" in geraet["name"]:
-                      print(geraet["udid"]); print(geraet["name"], laufzeit, file=sys.stderr); sys.exit(0)
-          sys.exit(1)
-          '
-          }
-          # Fehlt dem Runner die Laufzeit für watchOS, lädt Xcode sie nach.
-          udid=$(waehlen) || { xcodebuild -downloadPlatform watchOS; udid=$(waehlen); }
-          echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
-
-      # Unit-Tests des Targets SchlafWatchTests im watchOS-Simulator. Ein Lauf
-      # ohne ausgeführte Tests gilt als Fehler; sonst fiele nicht auf, wenn
-      # das Target aus dem Schema fällt.
-      - name: Tests
-        run: |
-          set -euo pipefail
-          xcodebuild test \
-            -project ios/Runner.xcodeproj -scheme SchlafWatch \
-            -destination "id=$SIMULATOR" \
-            -derivedDataPath build/uhr -resultBundlePath uhr.xcresult \
-            -parallel-testing-enabled NO \
-            CODE_SIGNING_ALLOWED=NO > uhr-tests.log 2>&1 || {
-              grep -E "error:|failed" uhr-tests.log | sort -u | head -n 80 || true
-              tail -n 60 uhr-tests.log
-              exit 1
-            }
-          grep -E "^Test (Suite|Case) .*(passed|failed)|Executed [0-9]+ tests?" uhr-tests.log
-          grep -Eq "Executed [1-9][0-9]* tests?, with 0 failures" uhr-tests.log
-
-      # BildschirmfotoTests hängt die gezeichneten Ansichten an das Ergebnis.
-      - name: Bildschirmfotos auspacken
-        run: |
-          set -euo pipefail
-          xcrun xcresulttool export attachments --path uhr.xcresult --output-path anhang
-          mkdir -p bildschirmfotos
-          python3 - <<'PY'
-          import json, pathlib, shutil
-          for test in json.load(open("anhang/manifest.json")):
-              for anhang in test.get("attachments", []):
-                  name = anhang.get("suggestedHumanReadableName") or anhang["exportedFileName"]
-                  # „watch-wach_0_….png“ wird wieder zu „watch-wach.png“.
-                  kurz = name.split("_0_")[0].removesuffix(".png") + ".png"
-                  shutil.copy(pathlib.Path("anhang") / anhang["exportedFileName"], pathlib.Path("bildschirmfotos") / kurz)
-          PY
-          ls -l bildschirmfotos
-
-      # Dazu die App selbst im Simulator, mit Uhrzeit und Titel. Gelingt das
-      # auf dem Runner nicht, bleiben die Bilder oben.
-      - name: Fotos im Simulator
-        continue-on-error: true
-        run: |
-          set -uo pipefail
-          app=build/uhr/Build/Products/Debug-watchsimulator/SchlafWatch.app
-          xcrun simctl boot "$SIMULATOR" || true
-          xcrun simctl bootstatus "$SIMULATOR" -b
-          xcrun simctl install "$SIMULATOR" "$app"
-          for lage in wach schlaeft verbindung; do
-            xcrun simctl terminate "$SIMULATOR" org.dwarftsch.schlaf.watchkitapp || true
-            xcrun simctl launch "$SIMULATOR" org.dwarftsch.schlaf.watchkitapp -MhBildschirmfoto "$lage"
-            sleep 8
-            xcrun simctl io "$SIMULATOR" screenshot "bildschirmfotos/simulator-$lage.png"
-          done
-
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: bildschirmfotos-apple-watch
-          path: bildschirmfotos
-          if-no-files-found: warn
-          retention-days: 14

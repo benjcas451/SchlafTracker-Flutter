@@ -121,13 +121,15 @@ xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
 - Die lokale Datenbank läuft in den Tests über `sqflite_common_ffi`.
 - Die Tests der Uhr-Apps stellen Handy und Server nach; auch sie brauchen kein Netz und kein zweites Gerät.
 - **Build-Prüfung** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): bei jedem Pull Request und bei
-  jedem Push auf einen `claude/`-Branch Format, Analyse und Tests, dazu eine Debug-APK und ein iOS-Build ohne
-  Signatur. Die Uhr-Apps laufen mit: Wear OS im Android-Lauf, die Apple Watch in einem eigenen Lauf auf macOS
-  im watchOS-Simulator; der iOS-Build prüft, dass die Uhr-App eingebettet ist und dieselbe Version trägt.
-  Ein weiterer Lauf startet die Debug-APK in einem Android-Emulator und stellt mit `tool/uhr_probe.sh` die
-  Anfragen der Uhr nach, bei geschlossener und bei offener App; dasselbe prüft der iOS-Lauf im Simulator
-  (`RunnerTests`). Bildschirmfotos beider Uhren mit erfundenen Daten liegen als Artefakt am Lauf. Kein Upload
-  in einen Store.
+  jedem Push auf einen `claude/`-Branch drei Läufe. Kein Upload in einen Store.
+  - *Android:* Format, Analyse und Tests, die Debug-APK, dazu die Wear-OS-App mit ihren Tests und Bildschirmfotos.
+  - *Emulator:* startet die Debug-APK in einem Android-Emulator und stellt mit `tool/uhr_probe.sh` die Anfragen
+    der Uhr nach, bei geschlossener und bei offener App.
+  - *Apple (macOS):* die Tests der Apple-Watch-App im watchOS-Simulator mit ihren Bildschirmfotos, der iOS-Build
+    ohne Signatur samt Prüfung, dass die Uhr-App eingebettet ist und dieselbe Version trägt, und `RunnerTests` im
+    iOS-Simulator (das iPhone antwortet der Uhr). Alles in einem Lauf, weil Runner mit macOS knapp sind.
+
+  Die Bildschirmfotos beider Uhren (erfundene Daten) liegen als Artefakt am Lauf.
 
 ## Architektur
 
