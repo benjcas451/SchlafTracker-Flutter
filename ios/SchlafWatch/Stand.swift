@@ -124,11 +124,19 @@ struct Rueckgaengig: Equatable {
   let art: Art
   /// Der betroffene Eintrag.
   let id: Int
-  /// Nach „Aufgewacht“ auf dem direkten Weg: das Ende, das dabei entstand.
+  /// Nach „Aufgewacht“: das Ende, das dabei entstand.
   var ende: Date? = nil
 
   /// Text neben dem Knopf „Rückgängig“.
   var hinweis: String { art == .start ? "Schlaf begonnen" : "Schlaf beendet" }
+
+  /// Das iPhone nennt nach „Aufgewacht“ nur den Eintrag. Das Ende steht im
+  /// Stand derselben Antwort; mit ihm lässt sich später prüfen, ob der Tipp
+  /// noch gilt (`passtZu`).
+  func mitEnde(aus stand: Stand?) -> Rueckgaengig {
+    guard art == .stop, ende == nil else { return self }
+    return Rueckgaengig(art: art, id: id, ende: stand?.wachSeit)
+  }
 
   /// Gibt es den Tipp nach diesem Stand noch? Ein begonnener Schlaf muss
   /// noch laufen, ein beendeter der zuletzt beendete sein. Sonst hat ein

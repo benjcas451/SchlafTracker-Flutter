@@ -75,16 +75,45 @@ final class AblaufTests: XCTestCase {
     Wegewahl.Ergebnis(antwort: antwort, ueberHandy: false)
   }
 
-  func testUeberDasIPhoneGiltDessenRueckgaengigAuchKeines() {
-    let tipp = Rueckgaengig(art: .start, id: 12)
+  func testUeberDasIPhoneGiltDessenRueckgaengigAuchFuerTippsDieNochWarten() {
+    // Ein Start ohne Verbindung trägt auf dem iPhone eine vorläufige id.
+    let tipp = Rueckgaengig(art: .start, id: -1)
     let mit = Ablauf.nachAntwort(
       Anzeige(), vomIPhone(Antwort(stand: schlaeft, rueckgaengig: tipp, wartend: 1)))
     XCTAssertEqual(mit.rueckgaengig, tipp)
     XCTAssertEqual(mit.wartend, 1)
 
-    let ohne = Ablauf.nachAntwort(mit, vomIPhone(Antwort(stand: schlaeft)))
-    XCTAssertNil(ohne.rueckgaengig)
-    XCTAssertEqual(ohne.wartend, 0)
+    // Nachgereicht: Das iPhone nennt den Tipp jetzt mit der id des Servers.
+    let danach = Ablauf.nachAntwort(
+      mit, vomIPhone(Antwort(stand: schlaeft, rueckgaengig: Rueckgaengig(art: .start, id: 12))))
+    XCTAssertEqual(danach.rueckgaengig?.id, 12)
+    XCTAssertEqual(danach.wartend, 0)
+  }
+
+  func testStartetDieIPhoneAppNeuBleibtRueckgaengigSolangeDerStandPasst() {
+    let tipp = Rueckgaengig(art: .start, id: 12)
+    let nachStart = Ablauf.nachAntwort(
+      Anzeige(), vomIPhone(Antwort(stand: schlaeft, rueckgaengig: tipp)))
+
+    // Die neu gestartete App weiß von dem Tipp nichts mehr.
+    let spaeter = Ablauf.nachAntwort(nachStart, vomIPhone(Antwort(stand: schlaeft)))
+    XCTAssertEqual(spaeter.rueckgaengig, tipp)
+
+    // Hat inzwischen jemand „Aufgewacht“ getippt, ist er überholt.
+    XCTAssertNil(Ablauf.nachAntwort(spaeter, vomIPhone(Antwort(stand: wach))).rueckgaengig)
+  }
+
+  func testNachAufgewachtMerktSichDieUhrDasEndeAusDemStandDesIPhones() {
+    let tipp = Rueckgaengig(art: .stop, id: 12)
+    let nachStop = Ablauf.nachAntwort(
+      Anzeige(stand: schlaeft), vomIPhone(Antwort(stand: wach, rueckgaengig: tipp)))
+    XCTAssertEqual(nachStop.rueckgaengig?.ende, wach.wachSeit)
+
+    // Auch dieser Tipp übersteht einen Neustart der iPhone-App …
+    let spaeter = Ablauf.nachAntwort(nachStop, vomIPhone(Antwort(stand: wach)))
+    XCTAssertEqual(spaeter.rueckgaengig?.id, 12)
+    // … aber keinen neuen Schlaf.
+    XCTAssertNil(Ablauf.nachAntwort(spaeter, vomIPhone(Antwort(stand: schlaeft))).rueckgaengig)
   }
 
   func testDirektBleibtDerTippSolangeDerStandZuIhmPasst() {

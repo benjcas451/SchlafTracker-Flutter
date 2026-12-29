@@ -96,15 +96,43 @@ class AblaufTest {
     private fun direkt(antwort: Antwort) = Wegewahl.Ergebnis(antwort, ueberHandy = false)
 
     @Test
-    fun `über das Handy gilt dessen Rückgängig, auch keines`() {
-        val tipp = Rueckgaengig(Rueckgaengig.Art.START, 12)
+    fun `über das Handy gilt dessen Rückgängig, auch für Tipps, die noch warten`() {
+        // Ein Start ohne Verbindung trägt auf dem Handy eine vorläufige id.
+        val tipp = Rueckgaengig(Rueckgaengig.Art.START, -1)
         val mit = Ablauf.nachAntwort(Anzeige(), vomHandy(Antwort(schlaeft, tipp, wartend = 1)))
         assertEquals(tipp, mit.rueckgaengig)
         assertEquals(1, mit.wartend)
 
-        val ohne = Ablauf.nachAntwort(mit, vomHandy(Antwort(schlaeft)))
-        assertNull(ohne.rueckgaengig)
-        assertEquals(0, ohne.wartend)
+        // Nachgereicht: Das Handy nennt den Tipp jetzt mit der id des Servers.
+        val danach = Ablauf.nachAntwort(mit, vomHandy(Antwort(schlaeft, tipp.copy(id = 12))))
+        assertEquals(12, danach.rueckgaengig?.id)
+        assertEquals(0, danach.wartend)
+    }
+
+    @Test
+    fun `startet die Handy-App neu, bleibt Rückgängig, solange der Stand passt`() {
+        val tipp = Rueckgaengig(Rueckgaengig.Art.START, 12)
+        val nachStart = Ablauf.nachAntwort(Anzeige(), vomHandy(Antwort(schlaeft, tipp)))
+
+        // Die neu gestartete App weiß von dem Tipp nichts mehr.
+        val spaeter = Ablauf.nachAntwort(nachStart, vomHandy(Antwort(schlaeft)))
+        assertEquals(tipp, spaeter.rueckgaengig)
+
+        // Hat inzwischen jemand „Aufgewacht“ getippt, ist er überholt.
+        assertNull(Ablauf.nachAntwort(spaeter, vomHandy(Antwort(wach))).rueckgaengig)
+    }
+
+    @Test
+    fun `nach Aufgewacht merkt sich die Uhr das Ende aus dem Stand des Handys`() {
+        val tipp = Rueckgaengig(Rueckgaengig.Art.STOP, 12)
+        val nachStop = Ablauf.nachAntwort(Anzeige(stand = schlaeft), vomHandy(Antwort(wach, tipp)))
+        assertEquals(wach.wachSeit, nachStop.rueckgaengig?.ende)
+
+        // Auch dieser Tipp übersteht einen Neustart der Handy-App …
+        val spaeter = Ablauf.nachAntwort(nachStop, vomHandy(Antwort(wach)))
+        assertEquals(12, spaeter.rueckgaengig?.id)
+        // … aber keinen neuen Schlaf.
+        assertNull(Ablauf.nachAntwort(spaeter, vomHandy(Antwort(schlaeft))).rueckgaengig)
     }
 
     @Test

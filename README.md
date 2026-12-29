@@ -108,6 +108,10 @@ tool/uhr_probe.sh
 # ist der eines installierten Simulators, siehe `xcrun simctl list devices available`
 xcodebuild test -project ios/Runner.xcodeproj -scheme SchlafWatch \
   -destination 'platform=watchOS Simulator,name=<Simulator>' CODE_SIGNING_ALLOWED=NO
+
+# iPhone antwortet der Uhr, auch ohne offene App: Tests im iOS-Simulator
+xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
+  -destination 'platform=iOS Simulator,name=<Simulator>' -only-testing:RunnerTests
 ```
 
 - Die Tests brauchen kein Netz. Die Schnittstelle wird gegen einen eigenen Server auf `127.0.0.1` oder gegen
@@ -121,8 +125,9 @@ xcodebuild test -project ios/Runner.xcodeproj -scheme SchlafWatch \
   Signatur. Die Uhr-Apps laufen mit: Wear OS im Android-Lauf, die Apple Watch in einem eigenen Lauf auf macOS
   im watchOS-Simulator; der iOS-Build prüft, dass die Uhr-App eingebettet ist und dieselbe Version trägt.
   Ein weiterer Lauf startet die Debug-APK in einem Android-Emulator und stellt mit `tool/uhr_probe.sh` die
-  Anfragen der Uhr nach, bei geschlossener und bei offener App. Bildschirmfotos beider Uhren mit erfundenen
-  Daten liegen als Artefakt am Lauf. Kein Upload in einen Store.
+  Anfragen der Uhr nach, bei geschlossener und bei offener App; dasselbe prüft der iOS-Lauf im Simulator
+  (`RunnerTests`). Bildschirmfotos beider Uhren mit erfundenen Daten liegen als Artefakt am Lauf. Kein Upload
+  in einen Store.
 
 ## Architektur
 
@@ -466,9 +471,11 @@ starten beide Apps auch selbst mit diesen Daten (`-MhBildschirmfoto schlaeft` bz
 schlaeft`; siehe `Bildschirmfoto.swift` und `src/debug/…/Bildschirmfoto.kt`).
 
 **Was die Tests abdecken und was nicht:** Die Tests der Uhr-Apps stellen Handy und Server nach. Dass die
-Android-App ohne Oberfläche startet und antwortet, prüft `tool/uhr_probe.sh` im Emulator; der Debug-Build hat
-dafür den Eingang `UhrProbe`, der eine Anfrage der Uhr nachstellt. Nicht automatisch geprüft ist die Funkstrecke
-selbst: dass Uhr und Handy einander über Bluetooth finden und dass iOS die App für die Apple Watch im
+Handy-App ohne Oberfläche antwortet, prüfen zwei weitere Tests ohne Uhr: auf Android `tool/uhr_probe.sh` im
+Emulator (der Debug-Build hat dafür den Eingang `UhrProbe`, der eine Anfrage der Uhr nachstellt), auf iOS
+`ios/RunnerTests/UhrZentraleTests.swift` im Simulator. Beide fragen die laufende App und einen Motor ohne
+Oberfläche und prüfen, dass beide dieselbe Datenbank sehen. Nicht automatisch geprüft ist die Funkstrecke
+selbst: dass Uhr und Handy einander über Bluetooth finden und dass das System die Handy-App für die Uhr im
 Hintergrund weckt. Das zeigt erst ein Paar aus Uhr und Handy (oder zwei gekoppelte Simulatoren bzw. Emulatoren).
 
 ## Veröffentlichung

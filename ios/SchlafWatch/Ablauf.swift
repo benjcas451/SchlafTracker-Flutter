@@ -74,17 +74,10 @@ enum Ablauf {
   static func nachAntwort(_ bisher: Anzeige, _ ergebnis: Wegewahl.Ergebnis) -> Anzeige {
     let antwort = ergebnis.antwort
     let stand = antwort.stand ?? bisher.stand
-    var tipp = antwort.rueckgaengig
-    if !ergebnis.ueberHandy {
-      // Direkt führt die Uhr selbst Buch: Der Tipp gilt, solange kein
-      // anderes Gerät dazwischen getippt hat.
-      tipp = tipp ?? bisher.rueckgaengig
-      if tipp?.passtZu(stand) != true { tipp = nil }
-    }
     let meldung = [antwort.meldung, ergebnis.hinweis].compactMap { $0 }.joined(separator: "\n")
     return Anzeige(
       stand: stand,
-      rueckgaengig: tipp,
+      rueckgaengig: tipp(bisher, antwort.rueckgaengig, stand, vomHandy: ergebnis.ueberHandy),
       wartend: antwort.wartend,
       meldung: meldung.isEmpty ? nil : meldung,
       fehler: nil)
@@ -109,11 +102,28 @@ enum Ablauf {
       return neu
     }
     // Das iPhone hat abgelehnt und den Stand mitgeschickt, den es kennt.
+    let stand = bekannt.stand ?? bisher.stand
     return Anzeige(
-      stand: bekannt.stand ?? bisher.stand,
-      rueckgaengig: bekannt.rueckgaengig,
+      stand: stand,
+      rueckgaengig: tipp(bisher, bekannt.rueckgaengig, stand, vomHandy: true),
       wartend: bekannt.wartend,
       meldung: bekannt.meldung,
       fehler: text)
+  }
+
+  /// Welcher Tipp sich nach einer Antwort zurücknehmen lässt.
+  ///
+  /// Nennt das iPhone einen, gilt der: Es führt Buch, auch über Tipps, die
+  /// noch auf den Server warten. Sonst bleibt der bisherige, solange der
+  /// Stand zu ihm passt. So übersteht „Rückgängig“ auf der Uhr, dass die
+  /// iPhone-App inzwischen neu gestartet ist, und verschwindet, sobald ein
+  /// anderes Gerät dazwischen getippt hat.
+  private static func tipp(
+    _ bisher: Anzeige, _ genannt: Rueckgaengig?, _ stand: Stand?, vomHandy: Bool
+  ) -> Rueckgaengig? {
+    let neu = genannt?.mitEnde(aus: stand)
+    if vomHandy, let neu { return neu }
+    guard let tipp = neu ?? bisher.rueckgaengig, tipp.passtZu(stand) else { return nil }
+    return tipp
   }
 }

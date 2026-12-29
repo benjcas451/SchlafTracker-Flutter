@@ -102,7 +102,7 @@ data class Rueckgaengig(
     val art: Art,
     /** Der betroffene Eintrag. */
     val id: Int,
-    /** Nach „Aufgewacht“ auf dem direkten Weg: das Ende, das dabei entstand. */
+    /** Nach „Aufgewacht“: das Ende, das dabei entstand. */
     val ende: Instant? = null,
 ) {
     enum class Art(val schluessel: String) {
@@ -112,6 +112,14 @@ data class Rueckgaengig(
 
     /** Text neben dem Knopf „Rückgängig“. */
     val hinweis: String get() = if (art == Art.START) "Schlaf begonnen" else "Schlaf beendet"
+
+    /**
+     * Das Handy nennt nach „Aufgewacht“ nur den Eintrag. Das Ende steht im
+     * Stand derselben Antwort; mit ihm lässt sich später prüfen, ob der Tipp
+     * noch gilt ([passtZu]).
+     */
+    fun mitEndeAus(stand: Stand?): Rueckgaengig =
+        if (art == Art.STOP && ende == null) copy(ende = stand?.wachSeit) else this
 
     /**
      * Gibt es den Tipp nach diesem Stand noch? Ein begonnener Schlaf muss

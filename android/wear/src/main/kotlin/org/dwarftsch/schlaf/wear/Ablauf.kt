@@ -70,13 +70,7 @@ object Ablauf {
         val stand = antwort.stand ?: bisher.stand
         return Anzeige(
             stand = stand,
-            rueckgaengig = if (ergebnis.ueberHandy) {
-                antwort.rueckgaengig
-            } else {
-                // Direkt führt die Uhr selbst Buch: Der Tipp gilt, solange
-                // kein anderes Gerät dazwischen getippt hat.
-                (antwort.rueckgaengig ?: bisher.rueckgaengig)?.takeIf { it.passtZu(stand) }
-            },
+            rueckgaengig = tipp(bisher, antwort.rueckgaengig, stand, ergebnis.ueberHandy),
             wartend = antwort.wartend,
             meldung = listOfNotNull(antwort.meldung, ergebnis.hinweis)
                 .joinToString("\n")
@@ -93,12 +87,33 @@ object Ablauf {
         } ?: "Das hat nicht geklappt. Bitte noch einmal versuchen."
         if (bekannt == null) return bisher.copy(meldung = null, fehler = text)
         // Das Handy hat abgelehnt und den Stand mitgeschickt, den es kennt.
+        val stand = bekannt.stand ?: bisher.stand
         return Anzeige(
-            stand = bekannt.stand ?: bisher.stand,
-            rueckgaengig = bekannt.rueckgaengig,
+            stand = stand,
+            rueckgaengig = tipp(bisher, bekannt.rueckgaengig, stand, vomHandy = true),
             wartend = bekannt.wartend,
             meldung = bekannt.meldung,
             fehler = text,
         )
+    }
+
+    /**
+     * Welcher Tipp sich nach einer Antwort zurücknehmen lässt.
+     *
+     * Nennt das Handy einen, gilt der: Es führt Buch, auch über Tipps, die
+     * noch auf den Server warten. Sonst bleibt der bisherige, solange der
+     * Stand zu ihm passt. So übersteht „Rückgängig“ auf der Uhr, dass die
+     * Handy-App inzwischen neu gestartet ist, und verschwindet, sobald ein
+     * anderes Gerät dazwischen getippt hat.
+     */
+    private fun tipp(
+        bisher: Anzeige,
+        genannt: Rueckgaengig?,
+        stand: Stand?,
+        vomHandy: Boolean,
+    ): Rueckgaengig? {
+        val neu = genannt?.mitEndeAus(stand)
+        if (vomHandy && neu != null) return neu
+        return (neu ?: bisher.rueckgaengig)?.takeIf { it.passtZu(stand) }
     }
 }
