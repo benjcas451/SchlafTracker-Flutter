@@ -116,6 +116,10 @@ jobs:
           set -euo pipefail
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
           adb="$ANDROID_HOME/platform-tools/adb"
+          # Ein fester Ort für das Gerät: Sonst legt avdmanager es auf dem
+          # Runner woanders ab, als der Emulator sucht.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           (yes || true) | "$sdk/sdkmanager" --install "$ABBILD" emulator platform-tools > /dev/null
           echo no | "$sdk/avdmanager" create avd --force --name probe --package "$ABBILD" > /dev/null
           nohup "$ANDROID_HOME/emulator/emulator" -avd probe -no-window -no-audio -no-boot-anim \
