@@ -1,5 +1,7 @@
 gradle-wrapper.jar
 /.gradle
+# Berichte von Gradle, wenn es direkt in android/ aufgerufen wird (Uhr-App).
+/build/
 /captures/
 /gradlew
 /gradlew.bat

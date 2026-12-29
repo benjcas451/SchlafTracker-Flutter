@@ -397,6 +397,45 @@ void main() {
     });
   });
 
+  group('Uhr mit eigener Verbindung weicht auf das Handy aus', () {
+    test('gleiche Adresse: wird ausgeführt', () async {
+      final Map<String, dynamic> antwort = await frage(
+        'start',
+        <String, dynamic>{'server': adresse},
+      );
+      expect(antwort['ok'], isTrue);
+      expect(server.geschrieben, <String>['start']);
+    });
+
+    test('andere Adresse: abgelehnt, nichts geschrieben', () async {
+      final Map<String, dynamic> antwort = await frage(
+        'start',
+        <String, dynamic>{'server': 'https://anders.invalid/api.php'},
+      );
+      expect(antwort['ok'], isFalse);
+      expect(antwort['error'], contains('andere Verbindung'));
+      expect(server.aufrufe, isEmpty);
+    });
+
+    test('Handy inzwischen „Lokal“: abgelehnt', () async {
+      await einstellungen.setzeBetriebsart(Betriebsart.lokal);
+      final Map<String, dynamic> antwort = await frage(
+        'status',
+        <String, dynamic>{'server': adresse},
+      );
+      expect(antwort['ok'], isFalse);
+      expect(antwort['error'], contains('andere Verbindung'));
+    });
+
+    test('die Verbindung selbst lässt sich immer neu holen', () async {
+      final Map<String, dynamic> antwort = await frage(
+        'verbindung',
+        <String, dynamic>{'server': 'https://anders.invalid/api.php'},
+      );
+      expect(antwort['ok'], isTrue);
+    });
+  });
+
   group('Protokoll', () {
     test('unbekannte Anfrage: Hinweis auf ein Update', () async {
       final Map<String, dynamic> antwort = await frage('tanzen');

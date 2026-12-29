@@ -24,7 +24,8 @@ import '../state/app_state.dart';
 /// Aufrufe ([aktionen]): `status`, `start`, `stop`, `unterbrechung`
 /// (`grund`, `schritt`), `rueckgaengig` (`art`, `id`) und `verbindung`. Bis
 /// auf `verbindung` antworten alle mit dem Stand ([_stand]); bei einem
-/// Fehler steht der zuletzt bekannte Stand neben dem Fehlertext.
+/// Fehler steht der zuletzt bekannte Stand neben dem Fehlertext. Jeder
+/// Aufruf darf zusätzlich `server` nennen ([_gleicheQuelle]).
 class UhrBruecke {
   UhrBruecke(this.state, {this.ohneOberflaeche = false, String? geraet})
     : geraet = geraet ?? (Platform.isIOS ? 'iPhone' : 'Handy');
@@ -83,6 +84,12 @@ class UhrBruecke {
         ? roh.cast<String, dynamic>()
         : const <String, dynamic>{};
     try {
+      if (aktion != aktionVerbindung && !_gleicheQuelle(argumente['server'])) {
+        return _fehler(
+          'Das $geraet nutzt eine andere Verbindung als die Uhr. Bitte auf '
+          'der Uhr die Verbindung neu übernehmen oder entfernen.',
+        );
+      }
       switch (aktion) {
         case aktionStatus:
           return await _mitStand(state.auffrischen);
@@ -112,6 +119,15 @@ class UhrBruecke {
         daten: _stand(null),
       );
     }
+  }
+
+  /// Eine Uhr mit übernommener Verbindung, die ausnahmsweise über das Handy
+  /// geht, nennt die Adresse ihres Servers ([server]). Nutzt das Handy eine
+  /// andere Datenquelle, soll der Tipp nicht dort landen.
+  bool _gleicheQuelle(Object? server) {
+    if (server is! String || server.trim().isEmpty) return true;
+    return !_einstellungen.istLokal &&
+        _einstellungen.basisUrl.trim() == server.trim();
   }
 
   // ── Aufrufe ────────────────────────────────────────────────────────────────

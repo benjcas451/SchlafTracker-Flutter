@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:keep="@array/android_wear_capabilities">
+    <!-- An dieser Fähigkeit erkennt die Wear-OS-App das Handy mit der
+         Handy-App. Der Name muss mit `DatenschichtFunk.HANDY_FAEHIGKEIT` im
+         Modul :wear übereinstimmen. -->
+    <string-array name="android_wear_capabilities">
+        <item>schlaf_handy_app</item>
+    </string-array>
+</resources>
