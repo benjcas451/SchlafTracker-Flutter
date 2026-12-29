@@ -73,6 +73,18 @@ class CertSource {
     _kontext = null;
   }
 
+  /// Beide Dateien als Bytes, so wie sie ausgewählt wurden; `null`, wenn
+  /// eine fehlt. Damit übernimmt die Uhr die Verbindung des Handys.
+  Future<({List<int> zertifikat, List<int> schluessel})?> lesen() async {
+    final File zertifikat = await _datei(zertifikatDatei);
+    final File schluessel = await _datei(schluesselDatei);
+    if (!await zertifikat.exists() || !await schluessel.exists()) return null;
+    return (
+      zertifikat: await zertifikat.readAsBytes(),
+      schluessel: await schluessel.readAsBytes(),
+    );
+  }
+
   /// Entfernt Zertifikat und Schlüssel vom Gerät.
   Future<void> loeschen() async {
     for (final String name in <String>[zertifikatDatei, schluesselDatei]) {

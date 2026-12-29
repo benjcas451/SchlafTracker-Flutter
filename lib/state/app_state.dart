@@ -353,6 +353,14 @@ class AppState extends ChangeNotifier {
     if (lage == AppLifecycleState.resumed) unawaited(zurueckInApp());
   }
 
+  /// Holt Stand und Liste neu, ohne Ladeanzeige, und liefert `null` oder den
+  /// Fehlertext: für die Uhr, die über das Handy nach dem Stand fragt.
+  Future<String?> auffrischen() => _nacheinander<String>(() async {
+    _fehler = null;
+    await _standLaden();
+    return _fehler;
+  });
+
   /// Erneuter Versuch im Hintergrund, solange Tipps warten.
   Future<void> _still() =>
       _nacheinander<void>(() => _standLaden(fehlerBehalten: true));
@@ -474,6 +482,13 @@ class AppState extends ChangeNotifier {
   Future<String?> rueckgaengigMachen() {
     final Rueckgaengig? r = _rueckgaengig;
     if (r == null) return Future<String?>.value();
+    return zuruecknehmen(r);
+  }
+
+  /// Nimmt genau diesen Tipp zurück, auch wenn [rueckgaengig] inzwischen
+  /// einen anderen oder keinen mehr nennt. So trifft „Rückgängig“ auf der Uhr
+  /// den Tipp, den sie selbst gezeigt hat.
+  Future<String?> zuruecknehmen(Rueckgaengig r) {
     _rueckgaengig = null;
     return _startseite((SchlafService d) async {
       if (r.art == RueckgaengigArt.start) {
