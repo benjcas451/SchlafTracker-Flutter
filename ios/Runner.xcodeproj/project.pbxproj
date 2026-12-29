@@ -44,6 +44,7 @@
 		5C1A0000000000000000000B /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 5C1A0000000000000000000A /* Assets.xcassets */; };
 		5C1A0000000000000000001D /* SchlafWatch.app in Embed Watch Content */ = {isa = PBXBuildFile; fileRef = 5C1A00000000000000000002 /* SchlafWatch.app */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		5C1A00000000000000000021 /* UhrZentrale.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1A00000000000000000020 /* UhrZentrale.swift */; };
+		5C1A000000000000000000A2 /* UhrZentraleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C1A000000000000000000A1 /* UhrZentraleTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -143,6 +144,7 @@
 		5C1A00000000000000000002 /* SchlafWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = SchlafWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		5C1A00000000000000000011 /* SchlafWatchTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = SchlafWatchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5C1A00000000000000000020 /* UhrZentrale.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UhrZentrale.swift; sourceTree = "<group>"; };
+		5C1A000000000000000000A1 /* UhrZentraleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UhrZentraleTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -175,6 +177,7 @@
 			isa = PBXGroup;
 			children = (
 				331C807B294A618700263BE5 /* RunnerTests.swift */,
+				5C1A000000000000000000A1 /* UhrZentraleTests.swift */,
 			);
 			path = RunnerTests;
 			sourceTree = "<group>";
@@ -492,6 +495,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				331C808B294A63AB00263BE5 /* RunnerTests.swift in Sources */,
+				5C1A000000000000000000A2 /* UhrZentraleTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -104,8 +104,8 @@ cd android && ./gradlew :wear:testDebugUnitTest :wear:assembleDebug
 # Handy antwortet der Uhr, auch ohne offene App: Probe im Emulator oder am Gerät (Debug-APK)
 tool/uhr_probe.sh
 
-# Apple Watch: Tests im watchOS-Simulator (auf einem Mac, ohne Flutter); der Name ist der
-# eines installierten Simulators, siehe `xcrun simctl list devices available`
+# Apple Watch: Tests im watchOS-Simulator (auf einem Mac, nach `flutter pub get`); der Name
+# ist der eines installierten Simulators, siehe `xcrun simctl list devices available`
 xcodebuild test -project ios/Runner.xcodeproj -scheme SchlafWatch \
   -destination 'platform=watchOS Simulator,name=<Simulator>' CODE_SIGNING_ALLOWED=NO
 ```

@@ -132,9 +132,9 @@ jobs:
         run: tool/uhr_probe.sh apk/app-debug.apk
 
   ios:
-    name: iOS-Build (unsigniert)
+    name: iOS-Build (unsigniert) und Tests im Simulator
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
@@ -168,6 +168,38 @@ jobs:
           done
           test "$(lesen "$uhr" WKCompanionAppBundleIdentifier)" = "$(lesen "$app" CFBundleIdentifier)"
 
+      # Die Apple Watch fragt das iPhone auch dann, wenn die App dort nicht
+      # offen ist. RunnerTests/UhrZentraleTests stellt ihre Anfragen im
+      # iOS-Simulator nach: an die laufende App und an einen Motor ohne
+      # Oberfläche. Ein Lauf ohne ausgeführte Tests gilt als Fehler.
+      - name: iPhone antwortet der Uhr (iOS-Simulator)
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          geraete = json.load(sys.stdin)["devices"]
+          def version(laufzeit):
+              return [int(z) for z in re.findall(r"\d+", laufzeit.split("iOS-")[-1])]
+          for laufzeit in sorted((l for l in geraete if "iOS-" in l), key=version, reverse=True):
+              for geraet in geraete[laufzeit]:
+                  if geraet["name"].startswith("iPhone"):
+                      print(geraet["udid"]); print(geraet["name"], laufzeit, file=sys.stderr); sys.exit(0)
+          sys.exit("kein iPhone-Simulator gefunden")
+          ')
+          xcodebuild test \
+            -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination "id=$udid" \
+            -derivedDataPath build/ios-tests \
+            -only-testing:RunnerTests \
+            -parallel-testing-enabled NO > ios-tests.log 2>&1 || {
+              grep -E "error:|failed|XCTAssert" ios-tests.log | sort -u | head -n 80 || true
+              tail -n 80 ios-tests.log
+              exit 1
+            }
+          grep -E "^Test (Suite|Case) .*(passed|failed)|Executed [0-9]+ tests?" ios-tests.log
+          grep -Eq "Test Suite 'UhrZentraleTests' passed" ios-tests.log
+          grep -Eq "Executed [1-9][0-9]* tests?, with 0 failures" ios-tests.log
+
   watch:
     name: Apple Watch (Tests und Bildschirmfotos)
     runs-on: macos-latest
@@ -175,7 +207,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # Die Uhr-App ist reines SwiftUI und braucht für ihre Tests kein Flutter.
+      # Die Uhr-App ist reines SwiftUI. Das Xcode-Projekt verweist aber auf
+      # das Paket der Flutter-Plugins, das erst `flutter pub get` anlegt.
+      - name: Flutter holen
+        run: |
+          git clone --quiet --depth 1 --branch "$FLUTTER_VERSION" https://github.com/flutter/flutter.git "$RUNNER_TEMP/flutter"
+          echo "$RUNNER_TEMP/flutter/bin" >> "$GITHUB_PATH"
+
+      - name: Pakete laden
+        run: flutter pub get
+
       - name: Simulator wählen
         run: |
           set -euo pipefail
