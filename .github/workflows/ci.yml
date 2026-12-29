@@ -245,6 +245,12 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
+      # Die Uhr ist fertig. Bleibt ihr Simulator an, bremst er als gekoppelte
+      # Uhr den iOS-Simulator der Tests weiter unten aus.
+      - name: Simulator der Uhr beenden
+        if: always()
+        run: xcrun simctl shutdown all || true
+
       # Baut auch die Apple-Watch-App (Target SchlafWatch) und bettet sie ein.
       - name: iOS-Build (Release, ohne Signatur)
         run: flutter build ios --release --no-codesign
@@ -282,16 +288,30 @@ jobs:
                       print(geraet["udid"]); print(geraet["name"], laufzeit, file=sys.stderr); sys.exit(0)
           sys.exit("kein iPhone-Simulator gefunden")
           ')
+          zeigen() {
+            grep -E "error:|failed|XCTAssert" ios-tests.log | sort -u | head -n 80 || true
+            tail -n 80 ios-tests.log
+          }
           xcodebuild test \
             -workspace ios/Runner.xcworkspace -scheme Runner \
             -destination "id=$udid" \
             -derivedDataPath build/ios-tests \
             -only-testing:RunnerTests \
-            -parallel-testing-enabled NO > ios-tests.log 2>&1 || {
-              grep -E "error:|failed|XCTAssert" ios-tests.log | sort -u | head -n 80 || true
-              tail -n 80 ios-tests.log
-              exit 1
-            }
+            -parallel-testing-enabled NO > ios-tests.log 2>&1 &
+          lauf=$!
+          # Bau und Tests brauchen rund acht Minuten. Hängt der Simulator,
+          # soll der Lauf das sagen, statt bis zum Zeitlimit zu warten.
+          for _ in $(seq 1 240); do
+            kill -0 "$lauf" 2>/dev/null || break
+            sleep 5
+          done
+          if kill -0 "$lauf" 2>/dev/null; then
+            echo "::error::Die Tests im iOS-Simulator sind nach 20 Minuten nicht fertig"
+            kill "$lauf" || true
+            zeigen
+            exit 1
+          fi
+          wait "$lauf" || { zeigen; exit 1; }
           grep -E "^Test (Suite|Case) .*(passed|failed)|Executed [0-9]+ tests?" ios-tests.log
           grep -Eq "Test Suite 'UhrZentraleTests' passed" ios-tests.log
           grep -Eq "Executed [1-9][0-9]* tests?, with 0 failures" ios-tests.log
