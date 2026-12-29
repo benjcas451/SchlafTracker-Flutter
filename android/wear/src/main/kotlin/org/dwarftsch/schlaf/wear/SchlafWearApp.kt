@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -69,6 +70,22 @@ enum class StartAnsicht { STAND, VERBINDUNG }
 /** So oft läuft die Anzeige „seit …“ weiter. */
 private const val TAKT_MS = 15_000L
 
+/**
+ * Rand der Listen: Oben bleibt die Uhrzeit frei, unten lässt sich das Letzte
+ * über die Rundung hinaus in den Blick schieben.
+ */
+private val LISTENRAND = PaddingValues(start = 10.dp, end = 10.dp, top = 28.dp, bottom = 40.dp)
+
+/** Zusätzlicher Rand für Text am oberen Ende runder Anzeigen. */
+private val RUNDUNG = 12.dp
+
+/** Geschütztes Leerzeichen: hält Zahl und Einheit in einer Zeile. */
+private const val FEST = "\u00A0"
+
+/** „1 Std 10 Min“ bricht bei großer Schrift nur zwischen Stunden und Minuten um. */
+private fun String.einheitenZusammen(): String =
+    replace(" Std", "${FEST}Std").replace(" Min", "${FEST}Min")
+
 @Composable
 fun SchlafWearApp(modell: UhrModell, start: StartAnsicht = StartAnsicht.STAND) {
     var ansicht by remember { mutableStateOf(start) }
@@ -118,6 +135,8 @@ private fun StandAnsicht(modell: UhrModell, onVerbindung: () -> Unit) {
         ScalingLazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = liste,
+            contentPadding = LISTENRAND,
+            autoCentering = null,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             if (stand == null) {
@@ -256,7 +275,7 @@ private fun Zustand(anzeige: Anzeige, jetzt: Instant, ueberfaellig: Boolean) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(bottom = 4.dp)
+            .padding(start = RUNDUNG, end = RUNDUNG, bottom = 4.dp)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -274,7 +293,12 @@ private fun Zustand(anzeige: Anzeige, jetzt: Instant, ueberfaellig: Boolean) {
             modifier = Modifier.padding(top = 2.dp),
         )
         if (dauer != null) {
-            Text(text = dauer, style = MhTypo.zahl, color = F.textStrong, textAlign = TextAlign.Center)
+            Text(
+                text = dauer.einheitenZusammen(),
+                style = MhTypo.zahl,
+                color = F.textStrong,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }
@@ -404,8 +428,8 @@ private fun HeuteZeile(heute: Heute) {
             Text(text = Texte.dauer(heute.minuten), style = MhTypo.label, color = F.textStrong)
             if (heute.tagMinuten > 0) {
                 Text(
-                    text = "davon am Tag ${Texte.dauer(heute.tagMinuten)} " +
-                        "(${heute.schlaefchen} Schläfchen)",
+                    text = "davon am Tag ${Texte.dauer(heute.tagMinuten).replace(" ", FEST)} " +
+                        "(${heute.schlaefchen}${FEST}Schläfchen)",
                     style = MhTypo.klein,
                     color = F.textSecondary,
                     textAlign = TextAlign.Center,
@@ -434,6 +458,8 @@ private fun VerbindungAnsicht(modell: UhrModell, onFertig: () -> Unit) {
         ScalingLazyColumn(
             modifier = Modifier.fillMaxSize(),
             state = liste,
+            contentPadding = LISTENRAND,
+            autoCentering = null,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             item {
@@ -589,7 +615,7 @@ private fun Fehler(text: String, laedt: Boolean, onErneut: () -> Unit) {
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 2.dp),
+            .padding(horizontal = RUNDUNG, vertical = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {

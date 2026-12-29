@@ -63,6 +63,18 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        // Für die Bildschirmfotos ohne Emulator (src/testDebug): Robolectric
+        // zeichnet die Oberfläche mit den echten Ressourcen der App.
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all {
+            it.systemProperty("roborazzi.test.record", "true")
+            it.systemProperty(
+                "mh.bildschirmfotos",
+                layout.buildDirectory.dir("bildschirmfotos").get().asFile.path,
+            )
+            // Die gebogene Uhrzeit am oberen Rand braucht diesen Zugriff.
+            it.jvmArgs("--add-opens=java.base/java.nio=ALL-UNNAMED")
+        }
     }
 }
 
@@ -82,4 +94,9 @@ dependencies {
     // org.json steckt auf der Uhr im System; Tests auf der JVM brauchen eine
     // echte Fassung.
     testImplementation("org.json:json:20240303")
+    // Bildschirmfotos ohne Emulator (BildschirmfotoTest).
+    testImplementation("org.robolectric:robolectric:4.18.1")
+    testImplementation("io.github.takahirom.roborazzi:roborazzi:1.84.0")
+    testImplementation("androidx.compose.ui:ui-test-junit4:1.9.2")
+    debugImplementation("androidx.compose.ui:ui-test-manifest:1.9.2")
 }
