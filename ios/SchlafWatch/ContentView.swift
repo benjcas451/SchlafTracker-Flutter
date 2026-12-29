@@ -40,6 +40,8 @@ struct ContentView: View {
           VerbindungInhalt(modell: modell)
             .padding(.horizontal, 2)
         }
+        // Ruhiger schwarzer Grund statt der durchscheinenden Hauptansicht.
+        .presentationBackground(Color.black)
       }
       // Beim Öffnen und bei jeder Rückkehr neu laden: Die Uhr merkt sich
       // nichts, und iPhone oder ein zweites Gerät können getippt haben.

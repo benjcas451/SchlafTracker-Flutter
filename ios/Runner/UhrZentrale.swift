@@ -113,15 +113,17 @@ final class UhrZentrale: NSObject {
 
   private func hintergrundStarten() -> Anschluss {
     let motor = FlutterEngine(name: "uhr", project: nil, allowHeadlessExecution: true)
+    // Erst starten, dann den Kanal anlegen: Vor dem Start nimmt der Motor
+    // keinen Empfänger für Nachrichten an.
+    motor.run(withEntrypoint: Self.einstieg)
     let anschluss = anschliessen(
       Anschluss(
         kanal: FlutterMethodChannel(
           name: Self.kanalName, binaryMessenger: motor.binaryMessenger),
         motor: motor))
-    motor.run(withEntrypoint: Self.einstieg)
     // Die Plugins (Einstellungen, Schlüsselbund, Datenbank) braucht auch
-    // dieser Motor. Der Dart-Teil fragt erst nach ihnen, wenn der
-    // Main-Thread wieder frei ist; bis dahin sind sie angemeldet.
+    // dieser Motor. Der Dart-Teil meldet sich und fragt nach ihnen erst,
+    // wenn der Main-Thread wieder frei ist; bis dahin steht alles bereit.
     GeneratedPluginRegistrant.register(with: motor)
     return anschluss
   }

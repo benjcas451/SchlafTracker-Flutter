@@ -115,13 +115,20 @@ jobs:
         run: |
           set -euo pipefail
           sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          adb="$ANDROID_HOME/platform-tools/adb"
           (yes || true) | "$sdk/sdkmanager" --install "$ABBILD" emulator platform-tools > /dev/null
           echo no | "$sdk/avdmanager" create avd --force --name probe --package "$ABBILD" > /dev/null
           nohup "$ANDROID_HOME/emulator/emulator" -avd probe -no-window -no-audio -no-boot-anim \
-            -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
-          "$ANDROID_HOME/platform-tools/adb" wait-for-device
+            -no-snapshot -no-metrics -gpu swiftshader_indirect > emulator.log 2>&1 &
+          # Startet der Emulator gar nicht, steht der Grund in seinem Protokoll.
+          timeout 180 "$adb" wait-for-device || {
+            echo "::error::Der Emulator ist nicht gestartet"
+            cat emulator.log
+            exit 1
+          }
+          fertig=""
           for _ in $(seq 1 120); do
-            fertig=$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+            fertig=$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
             if [ "$fertig" = "1" ]; then break; fi
             sleep 5
           done
