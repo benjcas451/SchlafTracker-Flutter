@@ -1,0 +1,10 @@
+// Einstellungen der Uhr-App (Target SchlafWatch), alle Konfigurationen.
+//
+// Die Uhr-App muss dieselbe Version tragen wie die iPhone-App. Flutter
+// schreibt Name und Build-Nummer aus der pubspec.yaml bei jedem Build in
+// Flutter/Generated.xcconfig. Die beiden Werte hier gelten nur, solange es
+// diese Datei noch nicht gibt (frisch geklont, ohne `flutter pub get`).
+FLUTTER_BUILD_NAME = 1.0.0
+FLUTTER_BUILD_NUMBER = 1
+
+#include? "../Flutter/Generated.xcconfig"
