@@ -85,6 +85,52 @@ jobs:
           if-no-files-found: error
           retention-days: 14
 
+  # Die Uhr fragt das Handy auch dann, wenn die App dort nicht läuft. Ob die
+  # App dafür ohne Oberfläche startet und antwortet, zeigt nur ein laufendes
+  # Android: Der Emulator bekommt die Debug-APK, tool/uhr_probe.sh stellt die
+  # Anfragen der Uhr nach.
+  uhr-probe:
+    name: Handy antwortet der Uhr (Emulator)
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ABBILD: "system-images;android-34;default;x86_64"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: schlaf-debug-apk
+          path: apk
+
+      - name: KVM für den Emulator freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator starten
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          (yes || true) | "$sdk/sdkmanager" --install "$ABBILD" emulator platform-tools > /dev/null
+          echo no | "$sdk/avdmanager" create avd --force --name probe --package "$ABBILD" > /dev/null
+          nohup "$ANDROID_HOME/emulator/emulator" -avd probe -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect > emulator.log 2>&1 &
+          "$ANDROID_HOME/platform-tools/adb" wait-for-device
+          for _ in $(seq 1 120); do
+            fertig=$("$ANDROID_HOME/platform-tools/adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+            if [ "$fertig" = "1" ]; then break; fi
+            sleep 5
+          done
+          test "$fertig" = "1" || { tail -n 40 emulator.log; exit 1; }
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Anfragen der Uhr nachstellen
+        run: tool/uhr_probe.sh apk/app-debug.apk
+
   ios:
     name: iOS-Build (unsigniert)
     runs-on: macos-latest
