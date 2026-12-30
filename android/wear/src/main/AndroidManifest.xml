@@ -1,0 +1,37 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-feature android:name="android.hardware.type.watch"/>
+
+    <!-- Nur für den direkten Weg: Hat die Uhr die Verbindung des Handys
+         übernommen, spricht sie die Schnittstelle selbst per HTTPS an. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
+    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE"/>
+
+    <application
+        android:label="@string/app_name"
+        android:icon="@mipmap/ic_launcher"
+        android:supportsRtl="true"
+        android:theme="@style/SchlafWearTheme">
+
+        <uses-library
+            android:name="com.google.android.wearable"
+            android:required="false"/>
+
+        <!-- Die Uhr-App hat keine eigene Datenbank und wird auf dem Handy
+             eingerichtet: Sie ist ausdrücklich nicht eigenständig. -->
+        <meta-data
+            android:name="com.google.android.wearable.standalone"
+            android:value="false"/>
+
+        <activity
+            android:name=".MainActivity"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/SchlafWearTheme">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN"/>
+                <category android:name="android.intent.category.LAUNCHER"/>
+            </intent-filter>
+        </activity>
+    </application>
+</manifest>

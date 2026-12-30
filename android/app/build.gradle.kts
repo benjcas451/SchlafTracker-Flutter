@@ -47,3 +47,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+dependencies {
+    // Data-Layer-API: nimmt die Anfragen der Wear-OS-App entgegen
+    // (uhr/UhrAnfrageDienst.kt). Gleiche Version wie im Modul :wear.
+    implementation("com.google.android.gms:play-services-wearable:20.0.1")
+}

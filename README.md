@@ -1,14 +1,15 @@
 # Schläfchen-Tracker (Flutter)
 
-App für Android und iOS aus einem gemeinsamen Code: den Schlaf des Babys festhalten, mit Beginn, Ende und
-Unterbrechungen (Stillen, Windel, Sonstiges). Eine lange Nacht mit ein paar Mal Anlegen ist **ein** Schlaf mit
-Unterbrechungen, nicht mehrere kurze.
+App für Android und iOS aus einem gemeinsamen Code, dazu je eine kleine App für Wear OS und die Apple Watch:
+den Schlaf des Babys festhalten, mit Beginn, Ende und Unterbrechungen (Stillen, Windel, Sonstiges). Eine lange
+Nacht mit ein paar Mal Anlegen ist **ein** Schlaf mit Unterbrechungen, nicht mehrere kurze.
 
 - Ein Tipp auf „Schläft jetzt“ beginnt einen Schlaf, „Aufgewacht“ beendet ihn; beides lässt sich zurücknehmen.
 - Während des Schlafs zählen drei Zähler die Unterbrechungen. Jeder Tipp speichert sofort.
 - Die App zeigt, seit wann das Baby wach ist oder schläft, die Summe von heute und die letzten Einträge.
 - Einträge lassen sich auf einer eigenen Seite nachtragen, bearbeiten und löschen.
 - Die Ansicht „Verlauf“ zeigt Diagramme über 7 Tage, 30 Tage, 6 Monate und 1 Jahr.
+- Auf der Uhr reichen zwei Tipps: „Schläft jetzt“ und „Aufgewacht“, dazu die Zähler (siehe [Uhren](#uhren)).
 
 Die App gehört zur Familie der Tracker-Apps (Wickel, Stillzeit, Medikamente und weitere) und ist deren erste
 in Flutter. Sie folgt demselben Design Guide „Minze & Honig“ und spricht mit derselben Art von Server.
@@ -70,7 +71,8 @@ Für die Betriebsart „Server“ gibt es drei Arten der Anmeldung:
 
 1. **Flutter 3.50.4** (Dart 3.14.4) installieren, genau diese Version; die Build-Prüfung auf GitHub nutzt dieselbe.
 2. Repo klonen und im Ordner des Repos `flutter pub get` ausführen.
-3. Für Android: Android-SDK und ein JDK ab Version 17. Für iOS: ein Mac mit Xcode und CocoaPods.
+3. Für Android: Android-SDK und ein JDK ab Version 17. Für iOS: ein Mac mit Xcode; für die Apple Watch gehört
+   dort die Plattform watchOS dazu (Xcode, Einstellungen, „Components“).
 4. Zum Ausprobieren `flutter run` auf einem Gerät oder Emulator. Die App startet in der Betriebsart „Lokal“
    und braucht dafür keinen Server.
 
@@ -94,6 +96,22 @@ flutter build ios --release --no-codesign
 
 # Beispieldaten für den Verlauf neu erzeugen (siehe „Verlauf“)
 dart run tool/verlauf_beispiele.dart
+
+# Wear OS: Tests samt Bildschirmfotos und Debug-APK (nach einem Flutter-Build für Android,
+# der gradlew und local.properties anlegt)
+cd android && ./gradlew :wear:testDebugUnitTest :wear:assembleDebug
+
+# Handy antwortet der Uhr, auch ohne offene App: Probe im Emulator oder am Gerät (Debug-APK)
+tool/uhr_probe.sh
+
+# Apple Watch: Tests im watchOS-Simulator (auf einem Mac, nach `flutter pub get`); der Name
+# ist der eines installierten Simulators, siehe `xcrun simctl list devices available`
+xcodebuild test -project ios/Runner.xcodeproj -scheme SchlafWatch \
+  -destination 'platform=watchOS Simulator,name=<Simulator>' CODE_SIGNING_ALLOWED=NO
+
+# iPhone antwortet der Uhr, auch ohne offene App: Tests im iOS-Simulator
+xcodebuild test -workspace ios/Runner.xcworkspace -scheme Runner \
+  -destination 'platform=iOS Simulator,name=<Simulator>' -only-testing:RunnerTests
 ```
 
 - Die Tests brauchen kein Netz. Die Schnittstelle wird gegen einen eigenen Server auf `127.0.0.1` oder gegen
@@ -101,9 +119,17 @@ dart run tool/verlauf_beispiele.dart
 - Der Test für mTLS erzeugt seine Zertifikate zur Laufzeit mit `openssl` und überspringt sich, wenn `openssl`
   fehlt. Im Repo liegt kein Zertifikat.
 - Die lokale Datenbank läuft in den Tests über `sqflite_common_ffi`.
+- Die Tests der Uhr-Apps stellen Handy und Server nach; auch sie brauchen kein Netz und kein zweites Gerät.
 - **Build-Prüfung** ([`.github/workflows/ci.yml`](.github/workflows/ci.yml)): bei jedem Pull Request und bei
-  jedem Push auf einen `claude/`-Branch Format, Analyse und Tests, dazu eine Debug-APK und ein iOS-Build ohne
-  Signatur. Kein Upload in einen Store.
+  jedem Push auf einen `claude/`-Branch drei Läufe. Kein Upload in einen Store.
+  - *Android:* Format, Analyse und Tests, die Debug-APK, dazu die Wear-OS-App mit ihren Tests und Bildschirmfotos.
+  - *Emulator:* startet die Debug-APK in einem Android-Emulator und stellt mit `tool/uhr_probe.sh` die Anfragen
+    der Uhr nach, bei geschlossener und bei offener App.
+  - *Apple (macOS):* die Tests der Apple-Watch-App im watchOS-Simulator mit ihren Bildschirmfotos, der iOS-Build
+    ohne Signatur samt Prüfung, dass die Uhr-App eingebettet ist und dieselbe Version trägt, und `RunnerTests` im
+    iOS-Simulator (das iPhone antwortet der Uhr). Alles in einem Lauf, weil Runner mit macOS knapp sind.
+
+  Die Bildschirmfotos beider Uhren (erfundene Daten) liegen als Artefakt am Lauf.
 
 ## Architektur
 
@@ -122,6 +148,9 @@ lib/
   widgets/              Bausteine der Oberfläche („Mh…“) und die Diagramme
   screens/              die Seiten der App und was nur sie brauchen
   texte/                Erklärtexte „Aufbau API“ und „Aufbau Datenbank“, Name und Version, Lizenz der Schrift
+  uhr/                  Gegenstück der Uhr-Apps: beantwortet ihre Anfragen über den Zustand der App
+android/wear/           Wear-OS-App (Kotlin, Compose), eigenes Modul neben android/app
+ios/SchlafWatch/        Apple-Watch-App (SwiftUI), eigenes Target im Xcode-Projekt; Tests in ios/SchlafWatchTests/
 tool/                   Werkzeug für die Beispieldaten, Quelle des App-Symbols
 assets/                 Symbole (`icons/`), Schrift Figtree (`fonts/`), Beispieldaten für den Verlauf (`verlauf/`)
 docs/                   Verlauf-Vertrag
@@ -353,7 +382,103 @@ iOS die PNG-Dateien unter `ios/Runner/Assets.xcassets/AppIcon.appiconset/` (ohne
 
 ## Uhren
 
-Es gibt noch keine App für Wear OS oder watchOS. Sie kommen später als eigener Schritt.
+Zur App gehören zwei kleine Uhr-Apps: für **Wear OS** (`android/wear`, Kotlin mit Compose) und für die
+**Apple Watch** (`ios/SchlafWatch`, SwiftUI ab watchOS 10). Flutter läuft auf Uhren nicht; beide sind deshalb
+native Apps, gebaut wie die Uhr-Apps der Schwester-Apps. Sie sehen gleich aus und können dasselbe:
+
+- oben der Zustand („Wach seit …“ oder „Schläft seit …“) mit der mitlaufenden Dauer,
+- die eine Hauptaktion: „Schläft jetzt“ oder „Aufgewacht“,
+- nach dem Tipp „Rückgängig“,
+- während des Schlafs die drei Zähler mit Minus und Plus; jeder Tipp speichert sofort,
+- die Summe von heute, „Aktualisieren“ und der Weg zur Ansicht „Verbindung“.
+
+Nachtragen, Bearbeiten, Löschen und der Verlauf bleiben auf dem Handy. Läuft ein Schlaf seit über 24 Stunden,
+zeigt die Uhr statt der Hauptaktion den Hinweis, das Ende am Handy einzutragen.
+
+### Woher die Uhr ihre Daten hat
+
+Die Uhr speichert keine Einträge. Es gibt zwei Wege:
+
+| Weg | Wann | Was passiert |
+|---|---|---|
+| Über das Handy | Vorgabe; in der Betriebsart „Lokal“ der einzige | Die Uhr schickt die Anfrage an die Handy-App. Die führt sie mit ihrer Betriebsart aus, samt Warteschlange und „Rückgängig“, und antwortet mit dem Stand. |
+| Direkt | Nach „Übernehmen“ in der Ansicht „Verbindung“ der Uhr, nur in der Betriebsart „Server“ | Die Uhr holt Adresse und Anmeldung vom Handy und spricht die `api.php` danach selbst an, auch ohne Handy in der Nähe. |
+
+- **Die Handy-App muss dafür nicht offen sein.** Android startet für die Anfrage den Dienst `UhrAnfrageDienst`,
+  iOS weckt die App im Hintergrund. Läuft die Oberfläche nicht, startet der native Teil (`UhrZentrale`) nur den
+  Einstieg `uhrMain` aus `lib/main.dart`: einen Motor ohne Oberfläche mit denselben Einstellungen. Er endet
+  30 Sekunden nach der letzten Anfrage oder sobald die App selbst startet. Ist die App offen, beantwortet sie
+  die Anfrage selbst, und der Tipp der Uhr erscheint sofort.
+- **Ausweichen:** Erreicht die Uhr den Server auf dem direkten Weg nachweislich nicht (kein Netz, Cloudflare
+  Access weist sie am Rand ab), nimmt sie für diese Anfrage den Weg über das Handy und sagt das. Ist dagegen
+  unklar, ob ein Tipp ankam, wiederholt sie ihn nicht; sonst könnte ein zweiter Eintrag entstehen. Beim
+  Ausweichen nennt die Uhr dem Handy die Adresse ihres Servers. Nutzt das Handy inzwischen eine andere
+  Datenquelle, lehnt es ab, statt den Tipp dort einzutragen.
+- **Anmeldung auf dem direkten Weg:** API-Key, Cloudflare Access und mTLS wie auf dem Handy. Für mTLS muss der
+  Schlüssel ohne Passwort als PKCS#8 oder PKCS#1 vorliegen; die Apple Watch kann nur RSA-Schlüssel nutzen.
+- **Ablage auf der Uhr:** nur die übernommene Verbindung. Wear OS legt sie im privaten Speicher der App ab, die
+  Apple Watch im Schlüsselbund. „Entfernen“ in der Ansicht „Verbindung“ löscht sie wieder.
+
+### Protokoll zwischen Uhr und Handy
+
+JSON als Text, auf beiden Plattformen gleich (`lib/uhr/uhr_bruecke.dart`). Wear OS schickt ihn als Anfrage der
+Data-Layer-API (`MessageClient.sendRequest`, Pfad `/schlaf/anfrage`, Fähigkeit `schlaf_handy_app`), die Apple
+Watch über WatchConnectivity (`sendMessage` mit den Feldern `anfrage` und `antwort`).
+
+```
+Anfrage:  {"action": "…", "arguments": {…}}
+Antwort:  {"ok": true, "version": 1, "data": {…}}
+          {"ok": false, "version": 1, "error": "…", "data": {…}}
+```
+
+| `action` | `arguments` | Zweck |
+|---|---|---|
+| `status` | – | Stand neu laden |
+| `start` | – | „Schläft jetzt“ |
+| `stop` | – | „Aufgewacht“ |
+| `unterbrechung` | `grund`, `schritt` (1 oder -1) | Zähler am laufenden Schlaf |
+| `rueckgaengig` | `art` (`start` oder `stop`), `id` | Den genannten Tipp zurücknehmen |
+| `verbindung` | – | Adresse und Anmeldung zum Übernehmen; in der Betriebsart „Lokal“ nur `{"mode": "lokal"}` |
+
+Bis auf `verbindung` steht in `data` der Stand: `status` (wie `action=status` der Schnittstelle),
+`rueckgaengig` (`{"art", "id"}` oder `null`), `wartend` (Tipps, die auf dem Handy auf den Server warten) und
+`meldung` (zum Beispiel „Aufgewacht nach 45 Min“). Bei einem Fehler steht der zuletzt bekannte Stand daneben.
+Jeder Aufruf darf `server` nennen (siehe „Ausweichen“). Eine Anfrage, die das Handy nicht kennt, beantwortet es
+mit dem Hinweis, beide Apps zu aktualisieren.
+
+### Aufbau
+
+| Datei | Aufgabe |
+|---|---|
+| `lib/uhr/uhr_bruecke.dart`, `uhr_kanal.dart` | Beantwortet die Anfragen über `AppState`; Kanal zum nativen Teil. |
+| `android/app/…/uhr/UhrAnfrageDienst.kt`, `UhrZentrale.kt` | Android: Anfragen der Uhr annehmen, an die laufende App oder einen Motor ohne Oberfläche reichen. |
+| `ios/Runner/UhrZentrale.swift` | iOS: dasselbe über WatchConnectivity. |
+| `android/wear/…/SchlafWearApp.kt`, `ios/SchlafWatch/ContentView.swift` | Die Oberfläche der Uhr. |
+| `…/UhrModell` | Zustand der Oberfläche; Tipps laufen nacheinander. |
+| `…/Ablauf` | Wahl des Wegs (direkt, sonst Handy) und was die Anzeige aus Antworten und Fehlern macht. |
+| `…/HandyQuelle`, `DatenschichtFunk` bzw. `WatchFunk` | Der Weg über das Handy und sein Transport. |
+| `…/DirektQuelle`, `ServerVerbindung`, `ClientZertifikat` bzw. `ClientIdentitaet` | Der direkte Weg zum Server und die übernommene Verbindung. |
+| `…/ui/MhTheme.kt`, `MhUhr.swift` | Farben und Schrift der Uhr aus dem Design Guide. |
+
+**Gestaltung** nach dem Design Guide „Minze & Honig“, Abschnitt „Uhren“: nur die Dunkel-Rollen, Figtree,
+Flächen neutral statt Pastell, die Datenfarbe allein am kleinen Symbol über dem Zustand (Schlaf in Minze, wach
+in Honig), eine Hauptaktion je Ansicht, die Liniensymbole des Guides statt Material-Icons oder SF Symbols. Der
+schwarze Grund beider Plattformen bleibt. Das watchOS-Target benutzt kein UIKit. Figtree bindet die
+Apple-Watch-App aus `assets/fonts/` ein; Wear OS braucht die Schrift als Ressource unter eigenem Namen.
+
+**Bildschirmfotos** entstehen in den Tests, mit erfundenen Daten und ohne zweites Gerät: für Wear OS zeichnet
+`BildschirmfotoTest` jede Ansicht über Robolectric auf einer runden Anzeige nach `build/wear/bildschirmfotos/`,
+für die Apple Watch hängt `BildschirmfotoTests` die gezeichneten Ansichten an das Testergebnis. Im Debug-Build
+starten beide Apps auch selbst mit diesen Daten (`-MhBildschirmfoto schlaeft` bzw. `--es mh_bildschirmfoto
+schlaeft`; siehe `Bildschirmfoto.swift` und `src/debug/…/Bildschirmfoto.kt`).
+
+**Was die Tests abdecken und was nicht:** Die Tests der Uhr-Apps stellen Handy und Server nach. Dass die
+Handy-App ohne Oberfläche antwortet, prüfen zwei weitere Tests ohne Uhr: auf Android `tool/uhr_probe.sh` im
+Emulator (der Debug-Build hat dafür den Eingang `UhrProbe`, der eine Anfrage der Uhr nachstellt), auf iOS
+`ios/RunnerTests/UhrZentraleTests.swift` im Simulator. Beide fragen die laufende App und einen Motor ohne
+Oberfläche und prüfen, dass beide dieselbe Datenbank sehen. Nicht automatisch geprüft ist die Funkstrecke
+selbst: dass Uhr und Handy einander über Bluetooth finden und dass das System die Handy-App für die Uhr im
+Hintergrund weckt. Das zeigt erst ein Paar aus Uhr und Handy (oder zwei gekoppelte Simulatoren bzw. Emulatoren).
 
 ## Veröffentlichung
 
@@ -362,6 +487,14 @@ angelegt werden (Kennung `org.dwarftsch.schlaf`); erst dann lassen sich Signatur
 
 Die Version steht in `pubspec.yaml` (`version: 1.0.0+1`, hinter dem Plus die Build-Nummer). Bei jedem Upload
 für iOS muss sie steigen.
+
+Die Uhr-Apps übernehmen diese Version:
+
+- **Apple Watch:** Sie ist in die iPhone-App eingebettet und geht mit ihr in den Store
+  (Kennung `org.dwarftsch.schlaf.watchkitapp`). App Store Connect verlangt dafür eigene Bildschirmfotos der Uhr.
+- **Wear OS:** ein eigenes Bundle mit derselben Kennung `org.dwarftsch.schlaf`, in der Play Console unter dem
+  Formfaktor „Wear OS“. Sein `versionCode` liegt um 1.000.000 über dem der Handy-App. Beide müssen mit demselben
+  Schlüssel signiert sein; sonst verweigert die Data-Layer-API die Verbindung zwischen Uhr und Handy.
 
 ## Was nie ins Repo darf
 

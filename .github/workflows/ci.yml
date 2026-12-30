@@ -2,7 +2,9 @@ name: CI
 
 # Prüft jeden Pull Request und jeden Push auf einen claude/-Branch:
 # Format, Analyse und Tests, dazu je ein Build für Android und iOS ohne
-# Signatur. Kein Upload in einen Store, kein Release.
+# Signatur. Die Uhr-Apps (Wear OS, watchOS) werden mitgebaut und getestet;
+# ihre Bildschirmfotos mit erfundenen Daten liegen als Artefakt am Lauf.
+# Kein Upload in einen Store, kein Release.
 on:
   push:
     branches: ["claude/**"]
@@ -63,10 +65,89 @@ jobs:
           path: build/app/outputs/flutter-apk/app-debug.apk
           retention-days: 14
 
-  ios:
-    name: iOS-Build (unsigniert)
+      # Die Wear-OS-App ist ein eigenes Modul im selben Gradle-Projekt. Der
+      # Flutter-Build davor hat gradlew und local.properties angelegt.
+      # Die Tests zeichnen auch die Bildschirmfotos, ohne Emulator.
+      - name: Wear OS (Tests, Bildschirmfotos, Debug-Build)
+        working-directory: android
+        run: ./gradlew :wear:testDebugUnitTest :wear:assembleDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: schlaf-wear-debug-apk
+          path: build/wear/outputs/apk/debug/wear-debug.apk
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bildschirmfotos-wear-os
+          path: build/wear/bildschirmfotos
+          if-no-files-found: error
+          retention-days: 14
+
+  # Die Uhr fragt das Handy auch dann, wenn die App dort nicht läuft. Ob die
+  # App dafür ohne Oberfläche startet und antwortet, zeigt nur ein laufendes
+  # Android: Der Emulator bekommt die Debug-APK, tool/uhr_probe.sh stellt die
+  # Anfragen der Uhr nach.
+  uhr-probe:
+    name: Handy antwortet der Uhr (Emulator)
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      ABBILD: "system-images;android-34;default;x86_64"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: schlaf-debug-apk
+          path: apk
+
+      - name: KVM für den Emulator freigeben
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Emulator starten
+        run: |
+          set -euo pipefail
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin"
+          adb="$ANDROID_HOME/platform-tools/adb"
+          # Ein fester Ort für das Gerät: Sonst legt avdmanager es auf dem
+          # Runner woanders ab, als der Emulator sucht.
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          (yes || true) | "$sdk/sdkmanager" --install "$ABBILD" emulator platform-tools > /dev/null
+          echo no | "$sdk/avdmanager" create avd --force --name probe --package "$ABBILD" > /dev/null
+          nohup "$ANDROID_HOME/emulator/emulator" -avd probe -no-window -no-audio -no-boot-anim \
+            -no-snapshot -no-metrics -gpu swiftshader_indirect > emulator.log 2>&1 &
+          # Startet der Emulator gar nicht, steht der Grund in seinem Protokoll.
+          timeout 180 "$adb" wait-for-device || {
+            echo "::error::Der Emulator ist nicht gestartet"
+            cat emulator.log
+            exit 1
+          }
+          fertig=""
+          for _ in $(seq 1 120); do
+            fertig=$("$adb" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)
+            if [ "$fertig" = "1" ]; then break; fi
+            sleep 5
+          done
+          test "$fertig" = "1" || { tail -n 40 emulator.log; exit 1; }
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+
+      - name: Anfragen der Uhr nachstellen
+        run: tool/uhr_probe.sh apk/app-debug.apk
+
+  # Alles von Apple in einem Lauf: Runner mit macOS sind knapp, und ein
+  # zweiter Lauf, der zu lange auf einen wartet, wird von GitHub verworfen.
+  apple:
+    name: Apple Watch, iOS-Build (unsigniert) und Tests im Simulator
     runs-on: macos-latest
-    timeout-minutes: 45
+    timeout-minutes: 75
     steps:
       - uses: actions/checkout@v4
 
@@ -81,5 +162,156 @@ jobs:
           flutter --version
           flutter pub get
 
+      - name: Simulator der Uhr wählen
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          waehlen() {
+            xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          geraete = json.load(sys.stdin)["devices"]
+          def version(laufzeit):
+              return [int(z) for z in re.findall(r"\d+", laufzeit.split("watchOS-")[-1])]
+          for laufzeit in sorted((l for l in geraete if "watchOS-" in l), key=version, reverse=True):
+              for geraet in geraete[laufzeit]:
+                  if "Apple Watch" in geraet["name"]:
+                      print(geraet["udid"]); print(geraet["name"], laufzeit, file=sys.stderr); sys.exit(0)
+          sys.exit(1)
+          '
+          }
+          # Fehlt dem Runner die Laufzeit für watchOS, lädt Xcode sie nach.
+          udid=$(waehlen) || { xcodebuild -downloadPlatform watchOS; udid=$(waehlen); }
+          echo "SIMULATOR=$udid" >> "$GITHUB_ENV"
+
+      # Die Uhr-App ist reines SwiftUI. Unit-Tests des Targets
+      # SchlafWatchTests im watchOS-Simulator; ein Lauf ohne ausgeführte Tests
+      # gilt als Fehler, sonst fiele nicht auf, wenn das Target aus dem
+      # Schema fällt.
+      - name: Apple Watch (Tests)
+        run: |
+          set -euo pipefail
+          xcodebuild test \
+            -project ios/Runner.xcodeproj -scheme SchlafWatch \
+            -destination "id=$SIMULATOR" \
+            -derivedDataPath build/uhr -resultBundlePath uhr.xcresult \
+            -parallel-testing-enabled NO \
+            CODE_SIGNING_ALLOWED=NO > uhr-tests.log 2>&1 || {
+              grep -E "error:|failed" uhr-tests.log | sort -u | head -n 80 || true
+              tail -n 60 uhr-tests.log
+              exit 1
+            }
+          grep -E "^Test (Suite|Case) .*(passed|failed)|Executed [0-9]+ tests?" uhr-tests.log
+          grep -Eq "Executed [1-9][0-9]* tests?, with 0 failures" uhr-tests.log
+
+      # BildschirmfotoTests hängt die gezeichneten Ansichten an das Ergebnis.
+      - name: Apple Watch (Bildschirmfotos auspacken)
+        run: |
+          set -euo pipefail
+          xcrun xcresulttool export attachments --path uhr.xcresult --output-path anhang
+          mkdir -p bildschirmfotos
+          python3 - <<'PY'
+          import json, pathlib, shutil
+          for test in json.load(open("anhang/manifest.json")):
+              for anhang in test.get("attachments", []):
+                  name = anhang.get("suggestedHumanReadableName") or anhang["exportedFileName"]
+                  # „watch-wach_0_….png“ wird wieder zu „watch-wach.png“.
+                  kurz = name.split("_0_")[0].removesuffix(".png") + ".png"
+                  shutil.copy(pathlib.Path("anhang") / anhang["exportedFileName"], pathlib.Path("bildschirmfotos") / kurz)
+          PY
+          ls -l bildschirmfotos
+
+      # Dazu die App selbst im Simulator, mit Uhrzeit und Titel. Gelingt das
+      # auf dem Runner nicht, bleiben die Bilder oben.
+      - name: Apple Watch (Fotos im Simulator)
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          app=build/uhr/Build/Products/Debug-watchsimulator/SchlafWatch.app
+          xcrun simctl boot "$SIMULATOR" || true
+          xcrun simctl bootstatus "$SIMULATOR" -b
+          xcrun simctl install "$SIMULATOR" "$app"
+          for lage in wach schlaeft verbindung; do
+            xcrun simctl terminate "$SIMULATOR" org.dwarftsch.schlaf.watchkitapp || true
+            xcrun simctl launch "$SIMULATOR" org.dwarftsch.schlaf.watchkitapp -MhBildschirmfoto "$lage"
+            sleep 8
+            xcrun simctl io "$SIMULATOR" screenshot "bildschirmfotos/simulator-$lage.png"
+          done
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: bildschirmfotos-apple-watch
+          path: bildschirmfotos
+          if-no-files-found: warn
+          retention-days: 14
+
+      # Die Uhr ist fertig. Bleibt ihr Simulator an, bremst er als gekoppelte
+      # Uhr den iOS-Simulator der Tests weiter unten aus.
+      - name: Simulator der Uhr beenden
+        if: always()
+        run: xcrun simctl shutdown all || true
+
+      # Baut auch die Apple-Watch-App (Target SchlafWatch) und bettet sie ein.
       - name: iOS-Build (Release, ohne Signatur)
         run: flutter build ios --release --no-codesign
+
+      # Die Uhr-App muss in der iPhone-App liegen und dieselbe Version tragen,
+      # sonst nimmt der App Store den Upload nicht an.
+      - name: Eingebettete Uhr-App prüfen
+        run: |
+          set -euo pipefail
+          app=build/ios/iphoneos/Runner.app
+          uhr="$app/Watch/SchlafWatch.app"
+          test -d "$uhr" || { echo "::error::Die Uhr-App fehlt in $app/Watch"; exit 1; }
+          lesen() { /usr/libexec/PlistBuddy -c "Print :$2" "$1/Info.plist"; }
+          for schluessel in CFBundleShortVersionString CFBundleVersion; do
+            echo "$schluessel: iPhone $(lesen "$app" $schluessel), Uhr $(lesen "$uhr" $schluessel)"
+            test "$(lesen "$app" $schluessel)" = "$(lesen "$uhr" $schluessel)"
+          done
+          test "$(lesen "$uhr" WKCompanionAppBundleIdentifier)" = "$(lesen "$app" CFBundleIdentifier)"
+
+      # Die Apple Watch fragt das iPhone auch dann, wenn die App dort nicht
+      # offen ist. RunnerTests/UhrZentraleTests stellt ihre Anfragen im
+      # iOS-Simulator nach: an die laufende App und an einen Motor ohne
+      # Oberfläche. Ein Lauf ohne ausgeführte Tests gilt als Fehler.
+      - name: iPhone antwortet der Uhr (iOS-Simulator)
+        run: |
+          set -euo pipefail
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, re, sys
+          geraete = json.load(sys.stdin)["devices"]
+          def version(laufzeit):
+              return [int(z) for z in re.findall(r"\d+", laufzeit.split("iOS-")[-1])]
+          for laufzeit in sorted((l for l in geraete if "iOS-" in l), key=version, reverse=True):
+              for geraet in geraete[laufzeit]:
+                  if geraet["name"].startswith("iPhone"):
+                      print(geraet["udid"]); print(geraet["name"], laufzeit, file=sys.stderr); sys.exit(0)
+          sys.exit("kein iPhone-Simulator gefunden")
+          ')
+          zeigen() {
+            grep -E "error:|failed|XCTAssert" ios-tests.log | sort -u | head -n 80 || true
+            tail -n 80 ios-tests.log
+          }
+          xcodebuild test \
+            -workspace ios/Runner.xcworkspace -scheme Runner \
+            -destination "id=$udid" \
+            -derivedDataPath build/ios-tests \
+            -only-testing:RunnerTests \
+            -parallel-testing-enabled NO > ios-tests.log 2>&1 &
+          lauf=$!
+          # Bau und Tests brauchen rund acht Minuten. Hängt der Simulator,
+          # soll der Lauf das sagen, statt bis zum Zeitlimit zu warten.
+          for _ in $(seq 1 240); do
+            kill -0 "$lauf" 2>/dev/null || break
+            sleep 5
+          done
+          if kill -0 "$lauf" 2>/dev/null; then
+            echo "::error::Die Tests im iOS-Simulator sind nach 20 Minuten nicht fertig"
+            kill "$lauf" || true
+            zeigen
+            exit 1
+          fi
+          wait "$lauf" || { zeigen; exit 1; }
+          grep -E "^Test (Suite|Case) .*(passed|failed)|Executed [0-9]+ tests?" ios-tests.log
+          grep -Eq "Test Suite 'UhrZentraleTests' passed" ios-tests.log
+          grep -Eq "Executed [1-9][0-9]* tests?, with 0 failures" ios-tests.log
